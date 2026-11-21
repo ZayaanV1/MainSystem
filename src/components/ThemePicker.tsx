@@ -5,7 +5,7 @@ import { sweepFrom } from '../lib/transition';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { clearBackdrop, loadBackdrop, setBackdrop } from '../lib/backdrop';
-import { GLASS_PRESETS, setAppearance, useAppearance } from '../lib/appearance';
+import { GLASS_PRESETS, setAppearance, useAppearance, type VisionWallpaper } from '../lib/appearance';
 import { useMediaQuery } from '../lib/useMediaQuery';
 
 /**
@@ -160,10 +160,17 @@ export function ThemePicker({ userId }: { userId: string }) {
 }
 
 /**
- * The wallpaper behind the glass: the bundled room at dusk or the account's
- * own photo, which follows the account. Only Glass draws one, so under the
+ * The wallpaper behind the glass: one of the bundled four or the account's
+ * own photo, which follows the account and wins over them. Only Glass draws one, so under the
  * other themes it is kept and says so rather than disappearing.
  */
+const WALLPAPERS: { id: VisionWallpaper; name: string; line: string }[] = [
+  { id: 'ridges', name: 'Dusk ridges', line: 'Misty hills under a low rose glow, the default.' },
+  { id: 'satin', name: 'Velvet satin', line: 'Draped maroon and phthalo green.' },
+  { id: 'bloom', name: 'Phthalo bloom', line: 'Soft colour fields, the quietest behind text.' },
+  { id: 'room', name: 'The room', line: 'The daytime living room photo this replaced.' },
+];
+
 function Wallpaper({ userId, glass }: { userId: string; glass: boolean }) {
   const [path, setPath] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -210,8 +217,27 @@ function Wallpaper({ userId, glass }: { userId: string; glass: boolean }) {
         ))}
       </div>
       <p className="type-note text-text-mid">
-        {path === undefined ? 'Checking' : path ? 'Your own photo, on every device.' : 'A room at dusk, the default.'}
+        {path === undefined
+          ? 'Checking'
+          : path
+            ? 'Your own photo, on every device. It shows instead of the bundled ones.'
+            : (WALLPAPERS.find((w) => w.id === look.visionWallpaper) ?? WALLPAPERS[0]).line}
       </p>
+      {path === null && look.visionBackground === 'photo' && (
+        <div role="radiogroup" aria-label="Bundled wallpaper" className="flex flex-wrap gap-2">
+          {WALLPAPERS.map((w) => (
+            <Chip
+              key={w.id}
+              role="radio"
+              aria-checked={look.visionWallpaper === w.id}
+              selected={look.visionWallpaper === w.id}
+              onClick={() => setAppearance({ visionWallpaper: w.id })}
+            >
+              {w.name}
+            </Chip>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <input
           ref={input}

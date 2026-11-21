@@ -29,6 +29,12 @@ export type GlassLevel = 'off' | 'bars' | 'surfaces';
 export type MotionLevel = 'full' | 'calm' | 'none';
 /** Vision's room behind the glass: the photo (the theme's or your own), or none. */
 export type VisionBackground = 'photo' | 'off';
+/**
+ * Which bundled wallpaper sits behind the glass when the account has no photo
+ * of its own. Ridges is the default since 21 Nov 2026; the room photo it
+ * replaced stays as a choice (rule 13).
+ */
+export type VisionWallpaper = 'ridges' | 'satin' | 'bloom' | 'room';
 /** Vision's glass: light frost, or V7's darker smoke. */
 export type VisionGlass = 'frost' | 'smoke';
 /** Vision's navigation on a desk: the floating dock, or a full-height sidebar. */
@@ -57,6 +63,7 @@ export interface Appearance {
   /** Vision: how far the room is dimmed behind the glass, 0 to 100. */
   visionDim: number;
   visionBackground: VisionBackground;
+  visionWallpaper: VisionWallpaper;
   /** Vision: cards rise under a mouse. */
   visionLift: boolean;
   visionGlass: VisionGlass;
@@ -75,6 +82,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   visionBlur: 26,
   visionDim: 50,
   visionBackground: 'photo',
+  visionWallpaper: 'ridges',
   visionLift: true,
   visionGlass: 'frost',
   visionDock: 'floating',
@@ -101,6 +109,7 @@ const OPTIONS: { [K in keyof Appearance]: readonly Appearance[K][] } = {
   visionBlur: steps(40, 2),
   visionDim: steps(100, 5),
   visionBackground: ['photo', 'off'],
+  visionWallpaper: ['ridges', 'satin', 'bloom', 'room'],
   visionLift: [true, false],
   visionGlass: ['frost', 'smoke'],
   visionDock: ['floating', 'full'],
@@ -158,6 +167,7 @@ function apply(a: Appearance) {
   root.style.setProperty('--v-blur', `${a.visionBlur}px`);
   root.style.setProperty('--v-dim', String(a.visionDim / 100));
   root.dataset.vBg = a.visionBackground;
+  root.dataset.vWp = a.visionWallpaper;
   root.dataset.vLift = String(a.visionLift);
   root.dataset.vGlass = a.visionGlass;
   root.dataset.vDock = a.visionDock;

@@ -14,6 +14,25 @@
 
 /* ---- the room ------------------------------------------------------------- */
 
+/* The bundled wallpapers (Appearance > Wallpaper). Two sizes each: the small
+   one below 64rem, where a phone should not fetch a desk-sized image. */
+:root {
+  --v-wp-sm: url('/backdrops/ridges-sm.webp');
+  --v-wp: url('/backdrops/ridges.webp');
+}
+:root[data-v-wp='satin'] {
+  --v-wp-sm: url('/backdrops/satin-sm.webp');
+  --v-wp: url('/backdrops/satin.webp');
+}
+:root[data-v-wp='bloom'] {
+  --v-wp-sm: url('/backdrops/bloom-sm.webp');
+  --v-wp: url('/backdrops/bloom.webp');
+}
+:root[data-v-wp='room'] {
+  --v-wp-sm: url('/backdrops/vision-sm.webp');
+  --v-wp: url('/backdrops/vision.webp');
+}
+
 :root[data-look='glass'] {
   /* Appearance > Vision (lib/appearance.ts). The room dims by the chosen
      amount, and never less than the glass in front of it needs: the clearer
@@ -29,7 +48,7 @@
     linear-gradient(var(--v-veil), var(--v-veil)),
     linear-gradient(180deg, var(--veil-top) 0%, var(--veil-mid) 45%, var(--veil-bottom) 100%),
     linear-gradient(var(--veil-tint), var(--veil-tint)),
-    var(--vision-photo, url('/backdrops/vision-sm.webp')) center / cover no-repeat;
+    var(--vision-photo, var(--v-wp-sm)) center / cover no-repeat;
   animation: v-room 1.6s var(--v-ease) both;
 }
 
@@ -39,7 +58,7 @@
       linear-gradient(var(--v-veil), var(--v-veil)),
       linear-gradient(180deg, var(--veil-top) 0%, var(--veil-mid) 45%, var(--veil-bottom) 100%),
       linear-gradient(var(--veil-tint), var(--veil-tint)),
-      var(--vision-photo, url('/backdrops/vision.webp')) center / cover no-repeat;
+      var(--vision-photo, var(--v-wp)) center / cover no-repeat;
   }
 }
 
@@ -1976,7 +1995,7 @@
 .theme-mini.look-glass {
   background:
     linear-gradient(180deg, var(--veil-top, transparent), var(--veil-bottom, transparent)),
-    url('/backdrops/vision-sm.webp') center / cover no-repeat;
+    var(--v-wp-sm) center / cover no-repeat;
 }
 
 .theme-mini.look-glass .mat {
