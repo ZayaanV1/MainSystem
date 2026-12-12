@@ -579,13 +579,25 @@ export async function askAbood(opts: {
     remember: [],
     needsPlanner: false,
   });
+  // Claimed before anything runs, and only while still open: two quick yeses
+  // (or one on Telegram and one on iMessage) must not both make the change.
+  const claim = async (): Promise<boolean> => {
+    const { data } = await admin
+      .from('chat_messages')
+      .update({ action_taken: true })
+      .eq('user_id', userId)
+      .eq('id', lastReply!.id)
+      .eq('action_taken', false)
+      .select('id');
+    return Boolean(data?.length);
+  };
   if (waiting && isYes(message)) {
+    if (!(await claim())) return quick('already done.');
     const r = await runCalls(admin, userId, tz, waiting.calls);
-    await admin.from('chat_messages').update({ action_taken: true }).eq('user_id', userId).eq('id', lastReply!.id);
     return quick(r.failed.length && !r.done.length ? 'that did not go through.' : 'done.', outcomeText(r));
   }
   if (waiting && isNo(message)) {
-    await admin.from('chat_messages').update({ action_taken: true }).eq('user_id', userId).eq('id', lastReply!.id);
+    if (!(await claim())) return quick('already settled.');
     return quick('ok, left it as it is.');
   }
   if (isUndo(message)) {

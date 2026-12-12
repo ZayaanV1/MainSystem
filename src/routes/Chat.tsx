@@ -8,7 +8,7 @@ import { Mentioned } from '../components/Mentioned';
 import type { Mention } from '../lib/mentions';
 import { useAuth } from '../lib/auth';
 import { askChat } from '../lib/assist';
-import { clearChat, loadChat, markActionTaken, saveMessage, type ChatMessage } from '../lib/chat';
+import { clearChat, loadChat, markActionTaken, saveMessage, unmarkActionTaken, type ChatMessage } from '../lib/chat';
 import { addAssignment, assignmentDueAt, setCompletion, type Course } from '../lib/planner';
 import { formatDay, formatTime, localDayKey, todayKey } from '../lib/time';
 import { useVisionDesk } from '../lib/vision';
@@ -162,8 +162,15 @@ export function Chat({ courses, mentions, onBack, onChanged }: {
     setDoing(message.id);
     setProblem(null);
 
+    let claimed = false;
     try {
       const kind = action.kind as string;
+
+      claimed = await markActionTaken(message.id);
+      if (!claimed) {
+        setMessages((m) => (m ?? []).map((x) => (x.id === message.id ? { ...x, action_taken: true } : x)));
+        return;
+      }
 
       if (kind === 'add_assignment') {
         await addAssignment(userId, {
@@ -180,10 +187,10 @@ export function Chat({ courses, mentions, onBack, onChanged }: {
         throw new Error('That kind of change is no longer part of the app.');
       }
 
-      await markActionTaken(message.id);
       setMessages((m) => (m ?? []).map((x) => (x.id === message.id ? { ...x, action_taken: true } : x)));
       onChanged();
     } catch (err) {
+      if (claimed) await unmarkActionTaken(message.id);
       setProblem(`Not done. ${(err as Error).message}`);
     } finally {
       setDoing(null);
@@ -225,10 +232,14 @@ export function Chat({ courses, mentions, onBack, onChanged }: {
             <Button
               variant="secondary"
               onClick={() =>
-                void clearChat().then(() => {
-                  setMessages([]);
-                  setConfirmClear(false);
-                })
+                void clearChat().then(
+                  () => {
+                    setMessages([]);
+                    setConfirmClear(false);
+                    setProblem(null);
+                  },
+                  (err: Error) => setProblem(err.message),
+                )
               }
             >
               Clear it

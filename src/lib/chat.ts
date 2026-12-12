@@ -79,10 +79,24 @@ export async function saveMessage(
  * is part of the conversation, and deleting it would make the transcript read
  * as though the model never offered.
  */
-export async function markActionTaken(messageId: string): Promise<void> {
-  await supabase.from('chat_messages').update({ action_taken: true }).eq('id', messageId);
+export async function markActionTaken(messageId: string): Promise<boolean> {
+  // Only while still open, so a second tap (or a yes on Telegram) cannot run it twice.
+  const { data, error } = await supabase
+    .from('chat_messages')
+    .update({ action_taken: true })
+    .eq('id', messageId)
+    .eq('action_taken', false)
+    .select('id');
+  if (error) throw new Error('Could not reach the planner. Try again.');
+  return data.length > 0;
+}
+
+/** Puts a claimed proposal back when carrying it out failed, so it can be tried again. */
+export async function unmarkActionTaken(messageId: string): Promise<void> {
+  await supabase.from('chat_messages').update({ action_taken: false }).eq('id', messageId);
 }
 
 export async function clearChat(): Promise<void> {
-  await supabase.from('chat_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  const { error } = await supabase.from('chat_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  if (error) throw new Error('Not cleared. Try again.');
 }

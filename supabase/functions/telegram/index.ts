@@ -107,6 +107,15 @@ async function link(admin: Admin, chatId: number, code: string): Promise<string 
   const userId = row?.user_id as string | undefined;
   if (!userId) return null;
 
+  // One chat, one account: any other account this chat was linked to lets go,
+  // or the lookup below would answer from whichever row came first.
+  await admin
+    .from('notification_channels')
+    .delete()
+    .eq('kind', 'telegram')
+    .eq('config->>chat_id', String(chatId))
+    .neq('user_id', userId);
+
   const { data: existing } = await admin
     .from('notification_channels')
     .select('id')

@@ -103,7 +103,7 @@ async function heartbeat(admin: Admin, ownerId: string, address?: string) {
     .eq('user_id', ownerId);
 }
 
-async function link(admin: Admin, ownerId: string, handle: string, code: string): Promise<boolean> {
+async function link(admin: Admin, ownerId: string, handle: string, code: string): Promise<'ok' | 'expired' | 'taken'> {
   // Only the bridge owner's own codes. A code made by another account is left
   // alone rather than consumed, so it still works on that account's bridge.
   const { data: row } = await admin
@@ -114,9 +114,12 @@ async function link(admin: Admin, ownerId: string, handle: string, code: string)
     .gt('expires_at', new Date().toISOString())
     .select('user_id')
     .maybeSingle();
-  if (!row?.user_id) return false;
-  await admin.from('imessage_links').upsert({ handle, user_id: ownerId });
-  return true;
+  if (!row?.user_id) return 'expired';
+  // A number already linked to another account stays there: the bridge names
+  // the sender itself, so it could otherwise claim anyone's number.
+  await admin.from('imessage_links').upsert({ handle, user_id: ownerId }, { onConflict: 'handle', ignoreDuplicates: true });
+  const { data: owner } = await admin.from('imessage_links').select('user_id').eq('handle', handle).maybeSingle();
+  return owner?.user_id === ownerId ? 'ok' : 'taken';
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -276,9 +279,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (linkAttempt) {
     const ok = await link(admin, ownerId, handle, linkAttempt[1]);
     return reply([
-      ok
+      ok === 'ok'
         ? `Connected. This conversation is now your planner.\n\n${HELP}`
-        : 'That link has expired or was already used. Open Settings in the planner and make a new one.',
+        : ok === 'taken'
+          ? 'This number is already connected to another planner account. Disconnect it there first.'
+          : 'That link has expired or was already used. Open Settings in the planner and make a new one.',
     ]);
   }
 
