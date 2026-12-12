@@ -459,7 +459,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
       ],
     },
     {
-      title: 'Planner',
+      title: 'Knot',
       rows: [
         { id: 'notifications', label: 'Notifications', value: summary.notifications, find: 'digest push badge test delivery log' },
         ...(feeds ? [{ id: 'calendar' as const, label: 'Calendars', value: null, find: 'feeds subscribe ics' }] : []),
