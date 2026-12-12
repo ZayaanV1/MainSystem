@@ -2247,3 +2247,14 @@ button.v-pill {
   backdrop-filter: blur(var(--v-blur, 26px)) saturate(140%);
   box-shadow: inset 0 1px 0 var(--glass-edge);
 }
+
+/* The desk's top bar holds still through a transition like the sidebar, under
+   its own name: two elements named `chrome` made the browser abort every
+   theme sweep and screen change on the desk ("Unexpected duplicate
+   view-transition-name"), found 12 Dec 2026. */
+.vt-chrome-top {
+  view-transition-name: chrome-top;
+}
+::view-transition-group(chrome-top) {
+  animation-duration: 0ms;
+}

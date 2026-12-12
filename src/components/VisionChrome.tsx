@@ -339,7 +339,7 @@ function TopBar<T extends string>({
   };
 
   return (
-    <header className="vt-chrome v-top">
+    <header className="vt-chrome-top v-top">
       <p className="v-pill v-clock">
         <time dateTime={now.toISOString()}>
           {new Intl.DateTimeFormat('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).format(now)}

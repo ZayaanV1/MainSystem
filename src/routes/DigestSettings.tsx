@@ -1,9 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Pressable } from '../components/Pressable';
 import { Button } from '../components/Button';
-import { Card } from '../components/Card';
-import { Chip } from '../components/Chip';
-import { Field } from '../components/Field';
+import { OptionGroup, OptionRow, SwitchRow } from '../components/SettingsCard';
 import { useAuth } from '../lib/auth';
 import {
   loadDigestSettings,
@@ -25,6 +22,7 @@ import { formatTime, todayKey, wallClockToUTC, zoneAbbrev } from '../lib/time';
  * exam is not enough to do anything about it.
  */
 const pad = (n: number) => String(n).padStart(2, '0');
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function DigestSettings({ onSaved }: { onSaved?: () => void }) {
   const { session } = useAuth();
@@ -64,26 +62,20 @@ export function DigestSettings({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <form onSubmit={submit}>
-      <Card className="max-w-prose p-4">
-        <div className="flex flex-col gap-6">
-          <Pressable className="gap-3"
-            onClick={() => set('digest_enabled', !fields.digest_enabled)}
-            aria-pressed={fields.digest_enabled}>
-            <span
-              aria-hidden
-              className={[
-                'flex h-5 w-5 shrink-0 items-center justify-center rounded-pill border-2',
-                fields.digest_enabled ? 'border-t-done bg-t-done' : 'border-ink-600',
-              ].join(' ')}
-            />
-            <span className="type-label text-text-hi">Send a morning digest</span>
-          </Pressable>
-
-          {fields.digest_enabled && (
-            <>
-              <Field
-                label="Time"
+      <OptionGroup title="Morning digest">
+        <SwitchRow
+          label="Send a morning digest"
+          note="What is due and what is on, before the day starts"
+          checked={fields.digest_enabled}
+          onChange={(on) => set('digest_enabled', on)}
+        />
+        {fields.digest_enabled && (
+          <>
+            <OptionRow label={<label htmlFor="digest-time">Time</label>} note={`Arrives at ${preview} ${zoneAbbrev()}, all year`}>
+              <input
+                id="digest-time"
                 type="time"
+                className="well w-32 px-3 type-body"
                 value={`${pad(fields.digest_hour)}:${pad(fields.digest_minute)}`}
                 onChange={(e) => {
                   const [h, m] = e.target.value.split(':').map(Number);
@@ -91,80 +83,73 @@ export function DigestSettings({ onSaved }: { onSaved?: () => void }) {
                     setFields((f) => (f ? { ...f, digest_hour: h, digest_minute: m } : f));
                   }
                 }}
-                hint={`Arrives at ${preview} ${zoneAbbrev()}, all year.`}
               />
-
-              <Field
-                label="Look ahead for work"
+            </OptionRow>
+            <OptionRow label={<label htmlFor="digest-work">Look ahead for work</label>} note="Days. Overdue work is always included, however old">
+              <input
+                id="digest-work"
                 type="number"
                 inputMode="numeric"
                 min={1}
                 max={90}
+                className="well w-20 px-3 type-body"
                 value={fields.assignment_window_days}
                 onChange={(e) => set('assignment_window_days', Number(e.target.value) || 1)}
-                hint="Days. Overdue work is always included, however old."
               />
-
-              <Field
-                label="Look ahead for events"
+            </OptionRow>
+            <OptionRow label={<label htmlFor="digest-events">Look ahead for events</label>} note="Usually longer. A week’s notice for an exam is not enough to act on">
+              <input
+                id="digest-events"
                 type="number"
                 inputMode="numeric"
                 min={1}
                 max={90}
+                className="well w-20 px-3 type-body"
                 value={fields.event_window_days}
                 onChange={(e) => set('event_window_days', Number(e.target.value) || 1)}
-                hint="Usually longer. A week's notice for an exam is not enough to act on."
               />
-            </>
-          )}
+            </OptionRow>
+          </>
+        )}
+      </OptionGroup>
 
-          <div className="flex flex-wrap items-center gap-3">
-          {/*
-            A second recurring message, off unless asked for. It rides the
-            digest's send time rather than adding another pair of boxes: two
-            configurable times for two notifications is more setup than the
-            feature is worth.
-          */}
-          <div className="flex flex-col gap-3 border-t border-ink-600 pt-6">
-            <Pressable className="gap-3"
-              onClick={() => set('weekly_review_enabled', !fields.weekly_review_enabled)}
-              aria-pressed={fields.weekly_review_enabled}>
-              <span
-                aria-hidden
-                className={[
-                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-pill border-2',
-                  fields.weekly_review_enabled ? 'border-t-done bg-t-done' : 'border-ink-600',
-                ].join(' ')}
-              />
-              <span className="type-label text-text-hi">Weekly review</span>
-            </Pressable>
-            <p className="type-note text-text-low">
-              What you finished, what is due next, and anything that has been sitting. Sent at the
-              same time as the digest.
-            </p>
+      {/*
+        A second recurring message, off unless asked for. It rides the
+        digest's send time rather than adding another time to set: two
+        configurable times for two notifications is more setup than the
+        feature is worth.
+      */}
+      <OptionGroup title="Weekly review">
+        <SwitchRow
+          label="Weekly review"
+          note="What you finished, what is due next, and anything that has been sitting. Sent at the digest’s time"
+          checked={fields.weekly_review_enabled}
+          onChange={(on) => set('weekly_review_enabled', on)}
+        />
+        {fields.weekly_review_enabled && (
+          <OptionRow label={<label htmlFor="review-day">Day</label>}>
+            <select
+              id="review-day"
+              className="well w-auto px-3 type-body"
+              value={fields.weekly_review_weekday}
+              onChange={(e) => set('weekly_review_weekday', Number(e.target.value))}
+            >
+              {DAYS.map((d, i) => (
+                <option key={d} value={i + 1}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </OptionRow>
+        )}
+      </OptionGroup>
 
-            {fields.weekly_review_enabled && (
-              <div className="flex flex-wrap gap-2">
-                {([1, 2, 3, 4, 5, 6, 7] as const).map((d) => (
-                  <Chip
-                    key={d}
-                    selected={fields.weekly_review_weekday === d}
-                    onClick={() => set('weekly_review_weekday', d)}
-                  >
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1]}
-                  </Chip>
-                ))}
-              </div>
-            )}
-          </div>
-
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Saving' : 'Save'}
-            </Button>
-            {message && <span className="type-caption text-text-mid">{message}</span>}
-          </div>
-        </div>
-      </Card>
+      <div className="-mt-4 mb-8 flex flex-wrap items-center gap-3 px-1">
+        <Button type="submit" variant="primary" disabled={saving}>
+          {saving ? 'Saving' : 'Save'}
+        </Button>
+        {message && <span role="status" className="type-note text-text-mid">{message}</span>}
+      </div>
     </form>
   );
 }

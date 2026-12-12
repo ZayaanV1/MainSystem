@@ -262,72 +262,65 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
       title: 'Notifications',
       body: (
         <>
-          <section className="mb-8">
-            <SectionHead title="This device" />
-            <Card className="p-4">
-              <p className="type-body text-text-mid">{push ? PUSH_COPY[push] : 'Checking.'}</p>
-
-              {/* The registration result, stated outright. This failed
-                  silently for two days: no registration, no error, and a
-                  status line confidently reporting success. */}
-              {sw.status === 'failed' && (
-                <p className="mt-2 type-note text-t-overdue">Service worker did not register: {sw.error}</p>
-              )}
-              {sw.status === 'unsupported' && (
-                <p className="mt-2 max-w-prose type-note text-text-low">This browser has no service worker support.</p>
-              )}
-
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Button variant="primary" onClick={sendTest} disabled={testing}>
-                  {testing ? 'Sending' : 'Send test notification'}
-                </Button>
-
+          <OptionGroup title="This device">
+            <OptionRow label="Push" note={push ? PUSH_COPY[push] : 'Checking'}>
+              <div className="flex flex-wrap justify-end gap-2">
                 {/* Offered for every state a tap can actually fix. Hiding it
                     when the browser claimed success is what let a
                     half-registered device sit there looking fine. */}
                 {(push === 'needs-permission' || push === 'device-only' || push === 'no-service-worker') && (
-                  <Button onClick={enablePush}>{push === 'device-only' ? 'Register this device' : 'Enable push here'}</Button>
+                  <Button size="sm" onClick={enablePush}>{push === 'device-only' ? 'Register this device' : 'Enable push here'}</Button>
                 )}
+                <Button size="sm" variant="secondary" onClick={sendTest} disabled={testing}>
+                  {testing ? 'Sending' : 'Send a test'}
+                </Button>
               </div>
+            </OptionRow>
+            {/* The registration result, stated outright. This failed silently
+                for two days: no registration, no error, and a status line
+                confidently reporting success. */}
+            {(sw.status === 'failed' || sw.status === 'unsupported' || message) && (
+              <div className="set-row">
+                <span className="set-row-text">
+                  {sw.status === 'failed' && <span className="type-note text-t-overdue">Service worker did not register: {sw.error}</span>}
+                  {sw.status === 'unsupported' && <span className="type-note text-text-low">This browser has no service worker support.</span>}
+                  {message && <span role="status" className="type-note text-text-mid">{message}</span>}
+                </span>
+              </div>
+            )}
+            {badgeSupported() && (
+              <SwitchRow
+                label="Today’s count on the app icon"
+                note="What is due today and still open. It falls as you finish, and never counts what was missed"
+                checked={badge}
+                onChange={(on) => {
+                  setBadgeOn(on);
+                  setBadge(on);
+                }}
+              />
+            )}
+          </OptionGroup>
 
-              {message && <p className="type-note mt-4 text-text-mid">{message}</p>}
-
-              {badgeSupported() && (
-                <label className="mt-4 flex items-center justify-between gap-4 border-t border-ink-600 pt-4">
-                  <span className="min-w-0">
-                    <span className="block type-label text-text-hi">Today’s count on the app icon</span>
-                    <span className="type-note text-text-low">What is due today and still open. It falls as you finish, and never counts what was missed.</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    className="settings-switch"
-                    checked={badge}
-                    onChange={(e) => {
-                      setBadgeOn(e.target.checked);
-                      setBadge(e.target.checked);
-                    }}
-                  />
-                </label>
-              )}
-            </Card>
-          </section>
-
-          <section className="mb-8">
-            <SectionHead title="Morning digest" />
-            <DigestSettings />
-          </section>
+          <DigestSettings />
 
           {/* Behind a fold: it is for when a digest did not arrive, not for
               every visit to this page. */}
-          <details className="mb-8">
-            <summary className="settings-fold px-4 type-label text-text-mid">Troubleshoot: delivery log</summary>
-            <div className="mt-3">
-            {log.length === 0 ? (
-              <EmptyState>No delivery attempts recorded yet.</EmptyState>
-            ) : (
-              <Card>
-                {log.map((row) => (
-                  <div key={row.id} className="flex items-baseline gap-3 border-b border-ink-600 px-4 py-3 last:border-b-0">
+          <OptionGroup title="Troubleshoot">
+            <details className="set-fold">
+              <summary className="set-row">
+                <span className="set-row-text">
+                  <span className="set-row-label">Delivery log</span>
+                  <span className="type-note text-text-low">For when a digest did not arrive</span>
+                </span>
+                <svg aria-hidden className="settings-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </summary>
+              {log.length === 0 ? (
+                <p className="set-row type-note text-text-low">No delivery attempts recorded yet.</p>
+              ) : (
+                log.map((row) => (
+                  <div key={row.id} className="set-row items-baseline">
                     <span
                       aria-hidden
                       className={[
@@ -335,28 +328,27 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
                         row.status === 'sent' ? 'bg-t-done' : row.status === 'failed' ? 'bg-t-overdue' : 'bg-text-low',
                       ].join(' ')}
                     />
-                    <div className="flex-1">
+                    <span className="set-row-text">
                       {/* Status is written as well as coloured — colour is
                           never the only signal, including here. */}
-                      <div className="type-label text-text-hi">
+                      <span className="type-label text-text-hi">
                         {row.status} &middot; {row.kind}
                         {row.channel ? ` · ${row.channel}` : ''}
-                      </div>
-                      {row.error && <div className="type-caption text-text-mid">{row.error}</div>}
-                    </div>
+                      </span>
+                      {row.error && <span className="type-note text-text-mid">{row.error}</span>}
+                    </span>
                     <span className="type-caption shrink-0 text-text-low">
                       {formatDay(localDayKey(new Date(row.created_at)))} {formatTime(new Date(row.created_at))}
                     </span>
                   </div>
-                ))}
-              </Card>
-            )}
-            </div>
-          </details>
+                ))
+              )}
+            </details>
+          </OptionGroup>
         </>
       ),
     },
-    timezone: { title: 'Time zone', body: <TimeZone userId={userId} bare /> },
+    timezone: { title: 'Time zone', body: <TimeZone userId={userId} /> },
     theme: { title: 'Theme', lede: 'The material the app is made of, and the colours it is painted in. Any theme takes any scheme.', body: <ThemePage userId={userId} /> },
     glass: { title: 'Wallpaper and glass', lede: 'What sits behind the panels, and how much of it shows through.', body: <WallpaperAndGlass userId={userId} /> },
     layouts: { title: 'Layouts', lede: 'How your work and your week are drawn. Every style shows the same things; only the reading changes.', body: <LayoutsPage week={week} onWeek={setWeek} /> },
@@ -426,23 +418,19 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
       body: (
         <>
           <TimeZone userId={userId} />
-          <section className="mb-8">
-            <SectionHead title="Export" />
-            <Card className="p-4">
-              <p className="type-body mb-4 text-text-mid">
-                Everything this app holds, in one file. You can leave whenever you want.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button disabled={exporting} onClick={() => void runExport(exportJson)}>Export JSON</Button>
-                <Button disabled={exporting} onClick={() => void runExport(exportCsv)}>Export CSV</Button>
+          <OptionGroup title="Your data">
+            <OptionRow label="Export" note="Everything this app holds, in one file. You can leave whenever you want">
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" disabled={exporting} onClick={() => void runExport(exportJson)}>JSON</Button>
+                <Button size="sm" variant="secondary" disabled={exporting} onClick={() => void runExport(exportCsv)}>CSV</Button>
               </div>
-              {exportProblem && (
-                <p role="alert" className="mt-3 type-note text-t-overdue">
-                  {exportProblem}
-                </p>
-              )}
-            </Card>
-          </section>
+            </OptionRow>
+            {exportProblem && (
+              <p role="alert" className="set-row type-note text-t-overdue">
+                {exportProblem}
+              </p>
+            )}
+          </OptionGroup>
           <DeleteAccount />
         </>
       ),
@@ -637,7 +625,7 @@ function SettingsRow({
  * optimistic layer was computed in the old zone; recomputing them one by one
  * is how one gets missed.
  */
-function TimeZone({ userId, bare = false }: { userId: string; bare?: boolean }) {
+function TimeZone({ userId }: { userId: string }) {
   const current = activeTimezone();
   const device = detectedTimezone();
   const [choice, setChoice] = useState(current);
@@ -667,51 +655,40 @@ function TimeZone({ userId, bare = false }: { userId: string; bare?: boolean }) 
   }
 
   return (
-    <section className="mb-8">
-      {!bare && <SectionHead title="Time zone" />}
-      <Card className="flex flex-col gap-4 p-4">
-        <p className="type-body text-text-mid">
-          Days, deadlines and the morning digest use {current.replace(/_/g, ' ')} ({zoneAbbrev()}).
-        </p>
-
+    <>
+      <OptionGroup title="Time zone">
+        <OptionRow label={current.replace(/_/g, ' ')} note={`Days, deadlines and the morning digest use it (${zoneAbbrev()})`} />
         {device !== current && (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="type-note text-text-low">This device is set to {device.replace(/_/g, ' ')}.</p>
+          <OptionRow label="This device" note={device.replace(/_/g, ' ')}>
             <Button variant="secondary" size="sm" disabled={busy} onClick={() => void save(device)}>
-              Use {device.replace(/_/g, ' ')}
+              Use it
             </Button>
-          </div>
+          </OptionRow>
         )}
-
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-0 flex-col gap-2">
-            <label htmlFor="zone" className="kicker">
-              Or choose
-            </label>
-            <select
-              id="zone"
-              value={choice}
-              onChange={(e) => setChoice(e.target.value)}
-              className="well w-auto max-w-full px-3 type-body"
-            >
+        <OptionRow label={<label htmlFor="zone">Choose another</label>}>
+          <div className="flex min-w-0 items-center gap-2">
+            <select id="zone" value={choice} onChange={(e) => setChoice(e.target.value)} className="well w-auto min-w-0 max-w-[14rem] px-3 type-body">
               {zones.map((z) => (
                 <option key={z} value={z}>
                   {z.replace(/_/g, ' ')}
                 </option>
               ))}
             </select>
+            <Button size="sm" variant="secondary" disabled={busy || choice === current} onClick={() => void save(choice)}>
+              {busy ? 'Saving' : 'Save'}
+            </Button>
           </div>
-          <Button variant="quiet" disabled={busy || choice === current} onClick={() => void save(choice)}>
-            {busy ? 'Saving' : 'Save'}
-          </Button>
-        </div>
-
-        <p className="type-note text-text-low">
-          Travelling does not change this on its own, so what is due stays put. Change it when you move.
-        </p>
-        {message && <p role="alert" className="type-note text-text-mid">{message}</p>}
-      </Card>
-    </section>
+        </OptionRow>
+        {message && (
+          <p role="alert" className="set-row type-note text-text-mid">
+            {message}
+          </p>
+        )}
+      </OptionGroup>
+      <p className="-mt-4 mb-8 px-1 type-note text-text-low">
+        Travelling does not change this on its own, so what is due stays put. Change it when you move.
+      </p>
+    </>
   );
 }
 
@@ -1121,55 +1098,45 @@ function DeleteAccount() {
   }
 
   return (
-    <section className="mb-12">
-      <SectionHead title="Delete this account" />
-      <Card className="p-4">
-        {!open ? (
-          <>
-            <p className="type-body mb-4 text-text-mid">
-              Removes your account and everything in it — coursework, calendars, checklist,
-              settings. This cannot be undone, and an export taken afterwards is not
-              possible.
+    <OptionGroup title="Leaving">
+      {!open ? (
+        <OptionRow
+          label="Delete this account"
+          note="Removes your account and everything in it: coursework, calendars, checklist, settings. This cannot be undone, and no export is possible afterwards"
+        >
+          <Button size="sm" variant="quiet" onClick={() => setOpen(true)}>
+            Delete account
+          </Button>
+        </OptionRow>
+      ) : (
+        <div className="p-4">
+          <p className="type-body mb-3 text-text-mid">
+            Type <span className="tag type-caption">delete</span> to confirm.
+          </p>
+          <Field label="Confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          {error && (
+            <p role="alert" className="mt-3 type-note text-t-critical">
+              {error} Your account was not deleted.
             </p>
-            <Button variant="quiet" onClick={() => setOpen(true)}>
-              Delete account
+          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button variant="quiet" disabled={!confirmed || busy} onClick={() => void run()}>
+              {busy ? 'Deleting' : 'Delete everything'}
             </Button>
-          </>
-        ) : (
-          <>
-            <p className="type-body mb-3 text-text-mid">
-              Type <span className="tag type-caption">delete</span> to confirm.
-            </p>
-            <Field
-              label="Confirm"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              autoComplete="off"
-            />
-            {error && (
-              <p role="alert" className="mt-3 type-note text-t-critical">
-                {error} Your account was not deleted.
-              </p>
-            )}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button variant="quiet" disabled={!confirmed || busy} onClick={() => void run()}>
-                {busy ? 'Deleting' : 'Delete everything'}
-              </Button>
-              <Button
-                variant="quiet"
-                onClick={() => {
-                  setOpen(false);
-                  setTyped('');
-                  setError(null);
-                }}
-              >
-                Keep my account
-              </Button>
-            </div>
-          </>
-        )}
-      </Card>
-    </section>
+            <Button
+              variant="quiet"
+              onClick={() => {
+                setOpen(false);
+                setTyped('');
+                setError(null);
+              }}
+            >
+              Keep my account
+            </Button>
+          </div>
+        </div>
+      )}
+    </OptionGroup>
   );
 }
 
