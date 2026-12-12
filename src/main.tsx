@@ -4,6 +4,7 @@ import { registerServiceWorker } from './lib/sw';
 import { applyTheme, readTheme, watchSystemTheme } from './lib/theme';
 import { markBrowserChrome } from './lib/install';
 import './index.css';
+import './styles/boot.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 

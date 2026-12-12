@@ -1,0 +1,45 @@
+/*
+ * The boot loader in index.html: the Knot mark with a dot running the strand,
+ * shown until React mounts and replaces #root. Painted from tokens only.
+ *
+ * Dark: Tricolour (ember, cream, phthalo). Light: Paper (ink on the ground,
+ * ember dot). It fades in after a beat, so a cached launch that mounts at once
+ * never flashes a spinner.
+ */
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink-900);
+  animation: boot-in 300ms ease-out 250ms both;
+}
+.boot svg {
+  width: 88px;
+  height: auto;
+}
+@keyframes boot-in {
+  from { opacity: 0; }
+}
+
+.boot-k0 { stroke: var(--accent); }
+.boot-k1 { stroke: var(--text-hi); }
+.boot-k2 { stroke: var(--accent-2-lit); }
+.boot-gap { stroke: var(--ink-900); stroke-opacity: 0.9; }
+.boot-dot { fill: var(--ink-900); stroke: var(--text-hi); stroke-width: 6; }
+.boot-trail { fill: var(--ink-900); }
+.boot-still { display: none; }
+
+/* Paper, in light mode: the same selectors tokens.css uses for its light palette. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .boot :is(.boot-k0, .boot-k1, .boot-k2) { stroke: var(--text-hi); }
+  :root:not([data-theme='dark']) .boot :is(.boot-dot, .boot-trail) { fill: var(--accent); stroke: none; }
+}
+:root[data-theme='light'] .boot :is(.boot-k0, .boot-k1, .boot-k2) { stroke: var(--text-hi); }
+:root[data-theme='light'] .boot :is(.boot-dot, .boot-trail) { fill: var(--accent); stroke: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot { animation: none; }
+  .boot-moving { display: none; }
+  .boot-still { display: inline; }
+}

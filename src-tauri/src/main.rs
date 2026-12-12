@@ -27,7 +27,7 @@ fn main() {
             let nav = app.handle().clone();
             let popup = app.handle().clone();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(APP_URL.parse()?))
-                .title("Planner")
+                .title("Knot")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(420.0, 560.0)
                 .on_navigation(move |url| {
@@ -46,7 +46,7 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Planner");
+        .expect("error while running Knot");
 }
 
 #[cfg(test)]
