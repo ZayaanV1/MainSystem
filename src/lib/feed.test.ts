@@ -517,7 +517,9 @@ describe('repeats', () => {
     // Only the ones inside the window survive, and correctly.
     expect(r.instances.every((i) => i.startsAt >= '2026-09-01' && i.startsAt < '2027-01-02')).toBe(true);
     expect(r.instances.length).toBeGreaterThan(600);
-    expect(elapsed).toBeLessThan(250);
+    // 400, not 250: shared CI runners hit 261 ms on an unchanged parser. Still
+    // well under the 542 ms regression this guards.
+    expect(elapsed).toBeLessThan(400);
   });
 
   it('gives each occurrence the series UID, so a sync can diff them', () => {
