@@ -164,7 +164,7 @@ self.addEventListener('push', (event) => {
 
   // A push that shows no notification gets the subscription revoked by Apple,
   // so there is always a fallback title. Silence here costs the whole channel.
-  const title = payload.title || 'Planner';
+  const title = payload.title || 'Knot';
 
   event.waitUntil(
     self.registration.showNotification(title, {

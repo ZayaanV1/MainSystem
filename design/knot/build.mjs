@@ -1,5 +1,6 @@
 // The Knot mark, from one curve: the app icons (Paper is the live one, Tricolour
 // is kept as the alternate) and the boot loader written into index.html.
+// Also writes public/favicon.svg, public/icons/*.png and the iOS shell's AppIcon.
 // Run: node design/knot/build.mjs, then npx @tauri-apps/cli@2 icon design/knot/icon-paper.png -o src-tauri/icons
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -25,9 +26,21 @@ const lobeOf = (k) => (UNDER.filter((u) => u <= ((k % N) + N) % N).length + 2) %
 const segs = (thin = (d) => d) => UNDER.map((a, n) => { const b = n + 1 < UNDER.length ? UNDER[n + 1] : UNDER[0] + N; return { d: thin(path(a, b + 2)), lobe: lobeOf(a + 5) }; });
 const overs = (thin = (d) => d) => OVER.map((k) => ({ gap: thin(path(k - 22, k + 22)), d: thin(path(k - 60, k + 60)), lobe: lobeOf(k) }));
 
-function icon(id, { top, bottom, ground, lobes, rim }) {
-  const art = segs().map((s) => `<path d="${s.d}" stroke="${lobes[s.lobe]}"/>`).join('') +
-    overs().map((o) => `<path d="${o.gap}" stroke="${ground}" stroke-opacity=".85" stroke-width="${W + 32}"/><path d="${o.d}" stroke="${lobes[o.lobe]}"/>`).join('');
+// shape 'mac': the macOS tile, a rounded body on a transparent margin with a shadow.
+// 'bleed': full-bleed square for iOS and Android masks, which cut their own corners;
+// the knot stays inside the maskable safe circle (radius 40%).
+// 'tab': a rounded tile filling the canvas, thinned, for the favicon and sidebar mark.
+function icon(id, { top, bottom, ground, lobes, rim }, shape = 'mac') {
+  const thin = shape === 'tab' ? (d) => d.split(' L').filter((_, n) => n % 4 === 0).map((p) => p.replace(/(\d+)\.\d+/g, '$1')).join(' L') : (d) => d;
+  const art = segs(thin).map((s) => `<path d="${s.d}" stroke="${lobes[s.lobe]}"/>`).join('') +
+    overs(thin).map((o) => `<path d="${o.gap}" stroke="${ground}" stroke-opacity=".85" stroke-width="${W + 32}"/><path d="${o.d}" stroke="${lobes[o.lobe]}"/>`).join('');
+  const knot = `<g fill="none" stroke-width="${W}" stroke-linejoin="round">${art}</g>`;
+  if (shape !== 'mac') {
+    const rx = shape === 'tab' ? 230 : 0;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
+<rect width="1024" height="1024" rx="${rx}" fill="url(#${id}b)"/><g transform="translate(512 512) scale(1.12) translate(-512 -512)">${knot}</g></svg>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
 <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
 <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${0.16 * rim}"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -35,14 +48,25 @@ function icon(id, { top, bottom, ground, lobes, rim }) {
 <filter id="${id}d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".35"/></filter>
 <clipPath id="${id}c"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath></defs>
 <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#${id}b)" filter="url(#${id}d)"/>
-<g clip-path="url(#${id}c)"><g fill="none" stroke-width="${W}" stroke-linejoin="round">${art}</g><rect x="100" y="100" width="824" height="824" fill="url(#${id}s)"/></g>
+<g clip-path="url(#${id}c)">${knot}<rect x="100" y="100" width="824" height="824" fill="url(#${id}s)"/></g>
 <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#${id}r)" stroke-width="4"/></svg>`;
 }
 
-const icons = {
-  'icon-paper': icon('p', { top: C.paper, bottom: C.paperDeep, ground: C.paper, lobes: [C.paperInk, C.paperInk, C.paperInk], rim: 0.6 }),
-  'icon-tricolour': icon('t', { top: C.inkTop, bottom: C.ink, ground: C.ink, lobes: [C.ember, C.cream, C.teal], rim: 1 }),
-};
+const PAPER = { top: C.paper, bottom: C.paperDeep, ground: C.paper, lobes: [C.paperInk, C.paperInk, C.paperInk], rim: 0.6 };
+const TRICOLOUR = { top: C.inkTop, bottom: C.ink, ground: C.ink, lobes: [C.ember, C.cream, C.teal], rim: 1 };
+const icons = { 'icon-paper': icon('p', PAPER), 'icon-tricolour': icon('t', TRICOLOUR) };
+// The web app's icons. Swap PAPER for TRICOLOUR here to change the live mark.
+const LIVE = PAPER;
+const ROOT = new URL('../../', import.meta.url).pathname;
+const webIcons = [
+  ['public/icons/apple-touch-icon.png', icon('w', LIVE, 'bleed'), 180],
+  ['public/icons/icon-maskable-512.png', icon('w', LIVE, 'bleed'), 512],
+  ['public/icons/icon-192.png', icon('w', LIVE, 'tab'), 192],
+  ['public/icons/icon-512.png', icon('w', LIVE, 'tab'), 512],
+  // The optional native iPhone shell; iOS wants it opaque and cuts its own corners.
+  ['ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', icon('w', LIVE, 'bleed'), 1024],
+];
+writeFileSync(`${ROOT}public/favicon.svg`, icon('f', LIVE, 'tab'));
 
 // Boot loader: no colours of its own; boot.css paints it from the tokens, so it
 // follows the scheme and the light/dark mode the pre-paint script already set.
@@ -70,6 +94,11 @@ for (const [name, svg] of Object.entries(icons)) {
   writeFileSync(`${OUT}${name}.svg`, svg);
   await page.setContent(`<body style="margin:0;background:transparent">${svg}</body>`);
   await page.screenshot({ path: `${OUT}${name}.png`, omitBackground: true, clip: { x: 0, y: 0, width: 1024, height: 1024 } });
+}
+for (const [file, svg, px] of webIcons) {
+  await page.setViewportSize({ width: px, height: px });
+  await page.setContent(`<body style="margin:0;background:transparent">${svg.replace('width="1024" height="1024"', `width="${px}" height="${px}"`)}</body>`);
+  await page.screenshot({ path: `${ROOT}${file}`, omitBackground: true, clip: { x: 0, y: 0, width: px, height: px } });
 }
 await browser.close();
 console.log('icons and boot loader written');

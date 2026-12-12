@@ -401,7 +401,7 @@ function Rail<T extends string>({
       className="vt-chrome sticky top-0 hidden h-dvh w-52 shrink-0 xl:w-60 flex-col gap-1 border-r border-ink-600 bg-ink-800 px-3 py-6 lg:flex"
     >
       <div className="mb-6 px-3">
-        <span className="type-h2 text-text-hi">Planner</span>
+        <span className="type-h2 text-text-hi">Knot</span>
       </div>
 
       {onAdd && (

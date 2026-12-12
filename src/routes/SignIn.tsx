@@ -125,7 +125,7 @@ export function SignIn() {
       <Tickets />
 
       <div className="signin-brand">
-        <h1 className="signin-word">Planner</h1>
+        <h1 className="signin-word">Knot</h1>
         <p className="signin-line">Your term, in order.</p>
       </div>
 

@@ -798,7 +798,7 @@ function InstallHint() {
   return (
     <section aria-label="Add to Home Screen" className="install-hint mb-3.5">
       <div className="min-w-0 flex-1">
-        <p className="install-hint-title">Add Planner to your Home Screen</p>
+        <p className="install-hint-title">Add Knot to your Home Screen</p>
         <p className="type-note text-text-mid">
           Reminders only reach an iPhone app on the Home Screen. Tap Share, then Add to Home Screen.
         </p>

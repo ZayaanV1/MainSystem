@@ -219,14 +219,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
   }
 
-  const body = buildIcs(ics, { name: 'Planner', timezone });
+  const body = buildIcs(ics, { name: 'Knot', timezone });
 
   return new Response(req.method === 'HEAD' ? null : body, {
     status: 200,
     headers: {
       ...CORS,
       'content-type': 'text/calendar; charset=utf-8',
-      'content-disposition': 'inline; filename="planner.ics"',
+      'content-disposition': 'inline; filename="knot.ics"',
       /*
        * `private`, not `public`. This body is one account's deadlines,
        * authorised solely by a token in the query string. A `public` directive

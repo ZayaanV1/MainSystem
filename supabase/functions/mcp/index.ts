@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
         resource: RESOURCE,
         authorization_servers: [`${SUPABASE_URL}/auth/v1`],
         bearer_methods_supported: ['header'],
-        resource_name: 'Student planner',
+        resource_name: 'Knot',
       },
       200,
       { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' },
