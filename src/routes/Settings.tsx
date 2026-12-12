@@ -3,7 +3,12 @@ import { CalendarFeeds } from './CalendarFeeds';
 import { EASE } from '../lib/motion';
 import { announce } from '../lib/announce';
 import { sweepFrom } from '../lib/transition';
-import { ThemePicker } from '../components/ThemePicker';
+import { ThemePicker, WallpaperAndGlass } from '../components/ThemePicker';
+import { OptionGroup, OptionRow, PictureCards, SwitchRow } from '../components/SettingsCard';
+import { Segmented } from '../components/Segmented';
+import { StyleGlyph } from '../components/calendar/WeekStyles';
+import { CALENDAR_STYLES, readCalendarStyle, writeCalendarStyle, type CalendarStyle } from '../lib/calendarStyle';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { ArrangeToday } from '../components/ArrangeToday';
 import { badgeOn, badgeSupported, setBadgeOn } from '../lib/badge';
 import { moduleOn, usePreferences } from '../lib/preferences';
@@ -36,7 +41,7 @@ import { Chip } from '../components/Chip';
 import { Field } from '../components/Field';
 import { loadDigestSettings, type DigestSettings as DigestSettingsRow } from '../lib/planner';
 import { deleteAccount, hasOwnApiKey, hasOwnGroqKey, setOwnApiKey, setOwnGroqKey } from '../lib/account';
-import { applyTheme, readTheme, writeTheme, type ThemeChoice } from '../lib/theme';
+import { SKINS, applyTheme, readTheme, writeTheme, type ThemeChoice } from '../lib/theme';
 import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition } from '../lib/appearance';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/auth';
@@ -104,6 +109,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
    * the right, Back from the left (rule 12), and each page opens at its top.
    */
   const [page, setPage] = useState<PageId | null>(() => pageFrom(currentRoute().page));
+  const desk = useMediaQuery('(min-width: 64rem)');
   const stage = useRef<HTMLDivElement>(null);
   const direction = useRef<1 | -1>(1);
   // Each page is an address (/settings/abood), so Back returns to the list
@@ -144,15 +150,23 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
   const [keys, setKeys] = useState<{ groq: boolean; gemini: boolean } | null>(null);
   const [telegram, setTelegram] = useState<boolean | null>(null);
   const [checkins, setCheckins] = useState<CheckinSettings | null>(null);
+  // The list's values load whenever the list is on screen: always on a desk.
+  const listShown = desk || page === null;
   useEffect(() => {
-    if (page !== null) return;
+    if (!listShown) return;
     void loadDigestSettings().then(setDigest);
     void Promise.all([hasOwnGroqKey(), hasOwnApiKey()]).then(([groq, gemini]) => setKeys({ groq, gemini }));
     void telegramLinked().then(setTelegram);
     void loadCheckins().then(setCheckins);
-  }, [page]);
+  }, [listShown]);
+  const look = useAppearance();
+  const [find, setFind] = useState('');
+  const [week, setWeek] = useState<CalendarStyle>(readCalendarStyle);
   const summary = {
-    look: lookValue(document.documentElement.dataset.look, readTheme()),
+    look: lookValue(prefs.look, SKINS.find((k) => k.id === prefs.skin)?.name ?? ''),
+    glass: prefs.look !== 'glass' ? 'Glass only' : look.visionBackground === 'off' ? 'Off' : 'On',
+    layouts: `${SLIP_OPTIONS.find((o) => o.value === look.slip)?.name} · ${CALENDAR_STYLES.find((c) => c.value === week)?.label}`,
+    motion: { full: 'Full', calm: 'Calm', none: 'None' }[look.motion],
     notifications: notificationsValue(digest),
     features: featuresValue(prefs),
     textsFirst: textsFirstValue(checkins),
@@ -242,7 +256,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
    * removed (rule 13): they were one 5,600 px page in the order they were
    * built, with the AI keys between the delivery log and iMessage.
    */
-  const pages: Record<PageId, { title: string; body: ReactNode; parent?: PageId }> = {
+  const pages: Record<PageId, { title: string; lede?: string; body: ReactNode; parent?: PageId }> = {
     help: { title: 'How it works', body: <Help /> },
     notifications: {
       title: 'Notifications',
@@ -343,7 +357,10 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
       ),
     },
     timezone: { title: 'Time zone', body: <TimeZone userId={userId} bare /> },
-    appearance: { title: 'Look', body: <Appearance bare userId={userId} /> },
+    theme: { title: 'Theme', lede: 'The material the app is made of, and the colours it is painted in. Any theme takes any scheme.', body: <ThemePage userId={userId} /> },
+    glass: { title: 'Wallpaper and glass', lede: 'What sits behind the panels, and how much of it shows through.', body: <WallpaperAndGlass userId={userId} /> },
+    layouts: { title: 'Layouts', lede: 'How your work and your week are drawn. Every style shows the same things; only the reading changes.', body: <LayoutsPage week={week} onWeek={setWeek} /> },
+    motion: { title: 'Motion and effects', lede: 'How much the app moves, and how much glass it draws.', body: <MotionPage /> },
     arrange: { title: 'Features', body: <ArrangeToday userId={userId} /> },
     calendar: {
       title: 'Calendars',
@@ -433,68 +450,146 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
   };
 
   const email = session?.user.email ?? '';
-  const open = page ? pages[page] : null;
+  // On a desk the list stays beside the open page, so a page is always open.
+  const shownPage = page ?? (desk ? 'theme' : null);
+  const open = shownPage ? pages[shownPage] : null;
+  const feeds = moduleOn('feeds', prefs);
+  const abood = moduleOn('abood', prefs);
+
+  /*
+   * The list, in four groups, each row saying what it is set to. `find` is
+   * what Find a setting also matches, so "blur" finds the glass page.
+   */
+  const groups: { title: string; rows: { id: PageId | 'signout'; label: string; value: string | null; find: string }[] }[] = [
+    {
+      title: 'Appearance',
+      rows: [
+        { id: 'theme', label: 'Theme', value: summary.look, find: 'colour color scheme palette light dark mode system dot matrix risograph split-flap plain' },
+        { id: 'glass', label: 'Wallpaper and glass', value: summary.glass, find: 'wallpaper background photo blur see-through dim frost smoke dock sidebar lift' },
+        { id: 'layouts', label: 'Layouts', value: summary.layouts, find: 'work slip ticket schedule week calendar style bubble hours ledger rail' },
+        { id: 'motion', label: 'Motion and effects', value: summary.motion, find: 'animation transition slide quick translucency reduce' },
+      ],
+    },
+    {
+      title: 'Planner',
+      rows: [
+        { id: 'notifications', label: 'Notifications', value: summary.notifications, find: 'digest push badge test delivery log' },
+        ...(feeds ? [{ id: 'calendar' as const, label: 'Calendars', value: null, find: 'feeds subscribe ics' }] : []),
+        { id: 'arrange', label: 'Features', value: summary.features, find: 'modules today sections widgets capture checklist grades repeating' },
+      ],
+    },
+    {
+      title: 'Assistant',
+      rows: [
+        { id: 'abood', label: abood ? 'Abood and AI' : 'AI', value: abood ? 'On' : summary.keys, find: 'chatbot telegram imessage gmail memory model keys groq gemini' },
+        { id: 'connected', label: 'Connected apps', value: null, find: 'claude share iphone' },
+      ],
+    },
+    {
+      title: 'Account',
+      rows: [
+        { id: 'data', label: 'Account', value: accountValue(activeTimezone()), find: 'time zone export delete' },
+        { id: 'help', label: 'Help', value: null, find: 'how it works guide' },
+        { id: 'signout', label: 'Sign out', value: null, find: 'log out' },
+      ],
+    },
+  ];
+  const q = find.trim().toLowerCase();
+  const found = groups
+    .map((g) => ({ ...g, rows: g.rows.filter((r) => !q || `${r.label} ${r.find}`.toLowerCase().includes(q)) }))
+    .filter((g) => g.rows.length);
+  const here = open?.parent ?? shownPage;
+
+  const list = (
+    <>
+      <h1 className="page-title mb-5 px-4">Settings</h1>
+      {/* Who is signed in, said once at the top rather than in a footnote. */}
+      <div className="mat set-me mx-4">
+        <span aria-hidden className="set-avatar">
+          {(email[0] ?? '?').toUpperCase()}
+        </span>
+        <span className="min-w-0">
+          <b>{email || 'Signed in'}</b>
+          <span className="type-note text-text-low">{accountValue(activeTimezone())} time</span>
+        </span>
+      </div>
+      <label className="set-find mx-4">
+        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input type="search" value={find} placeholder="Find a setting" aria-label="Find a setting" onChange={(e) => setFind(e.target.value)} />
+      </label>
+      <div className="flex flex-col gap-5 px-4">
+        {found.map((g) => (
+          <div key={g.title}>
+            <h2 className="kicker mb-2 px-1">{g.title}</h2>
+            <div className="mat settings-rows">
+              {g.rows.map((r) => (
+                <SettingsRow
+                  key={r.id}
+                  label={r.label}
+                  value={r.value}
+                  current={desk && r.id === here}
+                  chevron={r.id !== 'signout'}
+                  onOpen={() => (r.id === 'signout' ? void signOut() : go(r.id))}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+        {!found.length && <p className="px-1 type-note text-text-low">Nothing matches “{find.trim()}”.</p>}
+      </div>
+      {/* Which build this device is running: an installed app can keep an
+          old version until it is reopened. */}
+      <p className="type-note mt-6 mb-12 px-4 text-text-low">
+        build {__BUILD_ID__} · {__BUILD_TIME__}
+      </p>
+    </>
+  );
+
+  const pageView = open && (
+    <>
+      {(!desk || open.parent) && (
+        <button type="button" className="settings-back" onClick={() => go(null)}>
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+          {open.parent ? pages[open.parent].title : 'Settings'}
+        </button>
+      )}
+      <h1 className="page-title mb-2 px-4">{open.title}</h1>
+      {open.lede ? <p className="type-body mb-8 max-w-prose px-4 text-text-mid">{open.lede}</p> : <div className="mb-4" />}
+      <div className="px-4">{open.body}</div>
+    </>
+  );
 
   return (
     <main className="page-frame">
-      <div ref={stage} key={page ?? 'root'}>
-        {open ? (
-          <>
-            <button type="button" className="settings-back" onClick={() => go(null)}>
-              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m15 6-6 6 6 6" />
-              </svg>
-              {open.parent ? pages[open.parent].title : 'Settings'}
-            </button>
-            <h1 className="page-title mb-6 px-4">{open.title}</h1>
-            {open.body}
-          </>
-        ) : (
-          <>
-            <h1 className="page-title mb-6 px-4">Settings</h1>
-
-            {/* Three groups, a word or two of value each, no icons: the
-                tiles came in three colours that meant nothing, and the values
-                ran to an ellipsis on a phone (15 Nov 2026). */}
-            <div className="flex flex-col gap-4 px-4">
-              <div className="mat settings-rows">
-                <SettingsRow label="Look" value={summary.look} onOpen={() => go('appearance')} />
-                <SettingsRow label="Notifications" value={summary.notifications} onOpen={() => go('notifications')} />
-                {moduleOn('feeds', prefs) && <SettingsRow label="Calendars" value={null} onOpen={() => go('calendar')} />}
-                <SettingsRow label="Features" value={summary.features} onOpen={() => go('arrange')} />
-              </div>
-
-              <div className="mat settings-rows">
-                <SettingsRow label={moduleOn('abood', prefs) ? 'Abood and AI' : 'AI'} value={moduleOn('abood', prefs) ? 'On' : summary.keys} onOpen={() => go('abood')} />
-                <SettingsRow label="Connected apps" value={null} onOpen={() => go('connected')} />
-              </div>
-
-              <div className="mat settings-rows">
-                <SettingsRow label="Account" value={accountValue(activeTimezone())} onOpen={() => go('data')} />
-                <SettingsRow label="Help" value={null} onOpen={() => go('help')} />
-              </div>
-
-              <div className="mat settings-rows">
-                <SettingsRow label="Sign out" value={null} onOpen={() => void signOut()} chevron={false} />
-              </div>
-            </div>
-
-            {/* Who is signed in, and which build this device is running: an
-                installed app can keep an old version until it is reopened. */}
-            <p className="type-note mt-6 mb-12 px-4 text-text-low">
-              {email ? `${email} · ` : ''}build {__BUILD_ID__} · {__BUILD_TIME__}
-            </p>
-          </>
-        )}
-      </div>
+      {desk ? (
+        <div className="set-split">
+          <nav className="set-nav" aria-label="Settings">
+            {list}
+          </nav>
+          <div ref={stage} key={shownPage ?? 'root'} className="set-page">
+            {pageView}
+          </div>
+        </div>
+      ) : (
+        <div ref={stage} key={page ?? 'root'}>
+          {pageView ?? <nav aria-label="Settings">{list}</nav>}
+        </div>
+      )}
     </main>
   );
 }
 
-type PageId = 'help' | 'notifications' | 'timezone' | 'appearance' | 'arrange' | 'calendar' | 'keys' | 'abood' | 'channels' | 'texts' | 'gmail' | 'memory' | 'connected' | 'data';
-const PAGE_IDS: PageId[] = ['help', 'notifications', 'timezone', 'appearance', 'arrange', 'calendar', 'keys', 'abood', 'channels', 'texts', 'gmail', 'memory', 'connected', 'data'];
+type PageId = 'help' | 'notifications' | 'timezone' | 'theme' | 'glass' | 'layouts' | 'motion' | 'arrange' | 'calendar' | 'keys' | 'abood' | 'channels' | 'texts' | 'gmail' | 'memory' | 'connected' | 'data';
+const PAGE_IDS: PageId[] = ['help', 'notifications', 'timezone', 'theme', 'glass', 'layouts', 'motion', 'arrange', 'calendar', 'keys', 'abood', 'channels', 'texts', 'gmail', 'memory', 'connected', 'data'];
 
-const pageFrom = (p: string | undefined): PageId | null => (PAGE_IDS.includes(p as PageId) ? (p as PageId) : null);
+// /settings/appearance was the one page all of these shared; old links land on Theme.
+const pageFrom = (p: string | undefined): PageId | null =>
+  p === 'appearance' ? 'theme' : PAGE_IDS.includes(p as PageId) ? (p as PageId) : null;
 
 
 /**
@@ -507,15 +602,18 @@ function SettingsRow({
   value,
   onOpen,
   chevron = true,
+  current = false,
 }: {
   label: string;
   /** A word or two. Null while loading, or when the page is its own answer. */
   value: string | null;
   onOpen: () => void;
   chevron?: boolean;
+  /** The page open beside the list on a desk. */
+  current?: boolean;
 }) {
   return (
-    <button type="button" className="settings-row" onClick={onOpen}>
+    <button type="button" className="settings-row" aria-current={current ? 'page' : undefined} onClick={onOpen}>
       <b>{label}</b>
       <span className="settings-row-value">{value}</span>
       {chevron && (
@@ -798,19 +896,13 @@ function ApiKey({ userId }: { userId: string }) {
 }
 
 /**
- * Appearance.
+ * Settings > Theme: light or dark, the material, the colour scheme.
  *
- * Three options, not a switch, because "System" is a real state rather than
- * the absence of a choice — a phone that dims at sunset should keep doing
- * that, and a two-way toggle silently freezes whatever the OS happened to be
- * saying the first time this screen was opened.
- *
- * The preference is per-device and lives in localStorage rather than the
- * account. The same person wants dark on a phone at night and light on a
- * laptop at noon, and syncing it would make one change when the other did.
+ * The mode heads the page: it is the one control most visits are for.
  */
-function Appearance({ bare = false, userId }: { bare?: boolean; userId: string }) {
+function ThemePage({ userId }: { userId: string }) {
   const [choice, setChoice] = useState<ThemeChoice>(() => readTheme());
+  const seg = useRef<HTMLDivElement>(null);
 
   // Keeps this control honest if the theme is changed from somewhere else in
   // the same session — the system listener in main.tsx, for one.
@@ -818,152 +910,181 @@ function Appearance({ bare = false, userId }: { bare?: boolean; userId: string }
     applyTheme(choice);
   }, [choice]);
 
-  // Rule 13: the slip that was replaced stays a choice.
-  const look = useAppearance();
-  const slipOptions: { value: SlipStyle; label: string; hint: string }[] = [
-    { value: 'list', label: 'List', hint: 'Rows in one surface, the way iPhone lists are drawn. The circle on the left finishes it.' },
-    { value: 'ticket', label: 'Ticket', hint: 'The countdown in a stub; the ring finishes it and punches the stub.' },
-    { value: 'glass', label: 'Glass', hint: 'The countdown on the right, a ring to tick.' },
-  ];
-
-  const glassOptions: { value: GlassLevel; label: string; hint: string }[] = [
-    { value: 'off', label: 'Off', hint: 'Solid bars and menus. Lightest on the battery.' },
-    { value: 'bars', label: 'Bars', hint: 'The tab bar, menus and the dimming behind sheets are glass.' },
-    { value: 'surfaces', label: 'Everywhere', hint: 'Every card is glass too. The heaviest on the graphics chip.' },
-  ];
-  const motionOptions: { value: MotionLevel; label: string; hint: string }[] = [
-    { value: 'full', label: 'Full', hint: 'Every moment as designed: the falling punch, the stretching tab, the page that steps back.' },
-    { value: 'calm', label: 'Calm', hint: 'Everything still animates, without the flourishes.' },
-    { value: 'none', label: 'None', hint: 'Nothing moves. Every change lands at once: no entrances, slides or fades.' },
-  ];
-
-  const tabOptions: { value: TabTransition; label: string; hint: string }[] = [
-    { value: 'quick', label: 'Quick', hint: 'The new screen fades in at once and the next tap always lands.' },
-    { value: 'slide', label: 'Slide', hint: 'The old screen slides away in the direction you moved. Taps wait until it finishes.' },
-  ];
-
-  const options: { value: ThemeChoice; label: string; hint: string }[] = [
-    { value: 'system', label: 'System', hint: 'Follows your device' },
-    { value: 'light', label: 'Light', hint: 'Always light' },
-    { value: 'dark', label: 'Dark', hint: 'Always dark' },
-  ];
-
   return (
-    <section className="mb-8">
-      {!bare && <SectionHead title="Appearance" />}
-      {/* The mode first: it is the one control most visits are for, and it
-          sat below twenty preview cards. */}
-      <Card className="mb-6 p-4">
-        <div role="radiogroup" aria-label="Light or dark" className="flex flex-wrap gap-2">
-          {options.map((o) => (
-            <Chip
-              key={o.value}
-              role="radio"
-              aria-checked={choice === o.value}
-              selected={choice === o.value}
-              onClick={(e) => {
-                const from = e.currentTarget;
-                // The mode sweeps in from the chip, as a theme does.
-                sweepFrom(from, () => {
-                  setChoice(o.value);
-                  writeTheme(o.value);
-                });
-              }}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
-      </Card>
-      <div className="mb-6 px-4">
-        <ThemePicker userId={userId} />
+    <>
+      <div className="mat set-card mb-8">
+        <OptionRow label="Light or dark" note={choice === 'system' ? 'Follows this device' : null}>
+          <div ref={seg}>
+            <Segmented
+              label="Light or dark"
+              value={choice}
+              options={[
+                { value: 'system', label: 'System' },
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+              ]}
+              onChange={(v) =>
+                // The mode sweeps in from the switch, as a theme does.
+                sweepFrom(seg.current ?? document.body, () => {
+                  setChoice(v);
+                  writeTheme(v);
+                })
+              }
+            />
+          </div>
+        </OptionRow>
       </div>
-      <Card className="p-4">
-        <p className="kicker mb-2">Work</p>
-        <div role="radiogroup" aria-label="How work is drawn" className="flex flex-wrap gap-2">
-          {slipOptions.map((o) => (
-            <Chip
-              key={o.value}
-              role="radio"
-              aria-checked={look.slip === o.value}
-              selected={look.slip === o.value}
-              onClick={() => setAppearance({ slip: o.value })}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
+      <ThemePicker userId={userId} />
+    </>
+  );
+}
 
-        <p className="kicker mt-6 mb-2">Motion</p>
-        <div role="radiogroup" aria-label="Motion" className="flex flex-wrap gap-2">
-          {motionOptions.map((o) => (
-            <Chip
-              key={o.value}
-              role="radio"
-              aria-checked={look.motion === o.value}
-              selected={look.motion === o.value}
-              onClick={() => setAppearance({ motion: o.value })}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
+const SLIP_OPTIONS: { value: SlipStyle; name: string; line: string }[] = [
+  { value: 'list', name: 'List', line: 'Rows in one surface. The circle on the left finishes it' },
+  { value: 'ticket', name: 'Ticket', line: 'The countdown in a stub; the ring punches it' },
+  { value: 'glass', name: 'Glass', line: 'The countdown on the right, a ring to tick' },
+];
 
-        <p className="kicker mt-6 mb-2">Changing screens</p>
-        <div role="radiogroup" aria-label="Changing screens" className="flex flex-wrap gap-2">
-          {tabOptions.map((o) => (
-            <Chip
-              key={o.value}
-              role="radio"
-              aria-checked={look.tabs === o.value}
-              selected={look.tabs === o.value}
-              onClick={() => setAppearance({ tabs: o.value })}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
-        {/* The one note kept: Slide costs something a person should know. */}
-        {look.tabs === 'slide' && <p className="type-note mt-3 text-text-low">Taps wait until the slide finishes.</p>}
+/** A drawn slip style, in the text colour with the urgency ramp on its marks. */
+function SlipGlyph({ style }: { style: SlipStyle }) {
+  const marks = ['var(--t-critical)', 'var(--t-urgent)', 'var(--t-distant)'];
+  return (
+    <svg width="100%" height="100%" viewBox="0 0 120 72" aria-hidden>
+      {style === 'list' && <rect x="8" y="6" width="104" height="60" rx="9" fill="currentColor" opacity="0.12" />}
+      {marks.map((c, i) => {
+        const y = 10 + i * 19;
+        if (style === 'list')
+          return (
+            <g key={c}>
+              <circle cx="22" cy={y + 7} r="5" fill="none" stroke={c} strokeWidth="2" />
+              <rect x="34" y={y + 5} width={60 - i * 12} height="4" rx="2" fill="currentColor" opacity="0.6" />
+            </g>
+          );
+        if (style === 'ticket')
+          return (
+            <g key={c}>
+              <rect x="8" y={y} width="104" height="15" rx="4" fill="currentColor" opacity="0.14" />
+              <rect x="16" y={y + 5.5} width={50 - i * 10} height="4" rx="2" fill="currentColor" opacity="0.6" />
+              <path d={`M88 ${y + 1}v13`} stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 2" opacity="0.5" />
+              <rect x="95" y={y + 4.5} width="10" height="6" rx="2" fill={c} />
+            </g>
+          );
+        return (
+          <g key={c}>
+            <rect x="8" y={y} width="104" height="15" rx="7.5" fill="currentColor" opacity="0.08" stroke="currentColor" strokeOpacity="0.3" />
+            <rect x="14" y={y + 3.5} width="3" height="8" rx="1.5" fill={c} />
+            <rect x="24" y={y + 5.5} width={50 - i * 10} height="4" rx="2" fill="currentColor" opacity="0.6" />
+            <circle cx="101" cy={y + 7.5} r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.6" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
-        {/* Nothing removed (rule 13): the two glass controls few people touch
-            are one tap down. */}
-        <details className="mt-6">
-          <summary className="settings-fold type-label text-text-mid">More glass options</summary>
-        <p className="kicker mt-4 mb-2">Translucency</p>
-        <div role="radiogroup" aria-label="Translucency" className="flex flex-wrap gap-2">
-          {glassOptions.map((o) => (
-            <Chip
-              key={o.value}
-              role="radio"
-              aria-checked={look.glass === o.value}
-              selected={look.glass === o.value}
-              onClick={() => setAppearance({ glass: o.value })}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
-        <p className="type-note mt-3 text-text-low">{glassOptions.find((o) => o.value === look.glass)?.hint}</p>
-
-        <label className="mt-4 flex min-h-[var(--tap)] items-center justify-between gap-4">
-          <span className="type-label text-text-hi">Blur that comes into focus</span>
-          <input
-            type="checkbox"
-            className="settings-switch"
-            checked={look.animatedBlur}
-            disabled={look.glass === 'off'}
-            onChange={(e) => setAppearance({ animatedBlur: e.target.checked })}
-          />
-        </label>
-        <p className="type-note text-text-low">
-          Glass behind sheets and menus sharpens as they open. The most demanding option; best on a recent phone.
+/**
+ * Settings > Layouts: how work and the week are drawn. The Schedule style was
+ * only ever chosen on the Schedule screen; it is here too now, and both
+ * write the same per-device setting.
+ */
+function LayoutsPage({ week, onWeek }: { week: CalendarStyle; onWeek: (s: CalendarStyle) => void }) {
+  const look = useAppearance();
+  return (
+    <>
+      <OptionGroup title="Work" bare>
+        <PictureCards
+          label="How work is drawn"
+          value={look.slip}
+          onChange={(v) => setAppearance({ slip: v })}
+          options={SLIP_OPTIONS.map((o) => ({ ...o, art: <SlipGlyph style={o.value} /> }))}
+        />
+      </OptionGroup>
+      <OptionGroup title="Schedule" bare>
+        <PictureCards
+          label="How the week is drawn"
+          value={week}
+          onChange={(v) => {
+            writeCalendarStyle(v);
+            onWeek(v);
+          }}
+          options={CALENDAR_STYLES.map((s) => ({ value: s.value, name: s.label, line: s.hint, art: <StyleGlyph style={s.value} /> }))}
+        />
+        <p className="mt-3 px-1 type-note text-text-low">
+          Also on the Schedule screen, where it changes this same setting. Saved per device, so a laptop can keep Hours while a phone keeps
+          List.
         </p>
+      </OptionGroup>
+    </>
+  );
+}
 
-        </details>
-        <p className="type-note mt-6 text-text-low">Saved on this device.</p>
-      </Card>
-    </section>
+const MOTION_NOTE: Record<MotionLevel, string> = {
+  full: 'Every moment as designed: the falling punch, the stretching tab, the page that steps back',
+  calm: 'Everything still animates, without the flourishes',
+  none: 'Nothing moves. Every change lands at once',
+};
+const GLASS_NOTE: Record<GlassLevel, string> = {
+  off: 'Solid bars and menus. Lightest on the battery',
+  bars: 'The tab bar, menus and the dimming behind sheets are glass',
+  surfaces: 'Every card is glass too. The heaviest on the graphics chip',
+};
+
+/** Settings > Motion and effects. Everything here is saved on this device. */
+function MotionPage() {
+  const look = useAppearance();
+  return (
+    <>
+      <OptionGroup title="Motion">
+        <OptionRow label="Amount" note={MOTION_NOTE[look.motion]}>
+          <Segmented
+            label="Motion"
+            value={look.motion}
+            options={[
+              { value: 'full', label: 'Full' },
+              { value: 'calm', label: 'Calm' },
+              { value: 'none', label: 'None' },
+            ]}
+            onChange={(v) => setAppearance({ motion: v })}
+          />
+        </OptionRow>
+        <OptionRow
+          label="Changing screens"
+          note={look.tabs === 'slide' ? 'The old screen slides away. Taps wait until it finishes' : 'The new screen fades in and the next tap lands at once'}
+        >
+          <Segmented
+            label="Changing screens"
+            value={look.tabs}
+            options={[
+              { value: 'quick', label: 'Quick' },
+              { value: 'slide', label: 'Slide' },
+            ]}
+            onChange={(v: TabTransition) => setAppearance({ tabs: v })}
+          />
+        </OptionRow>
+      </OptionGroup>
+      <OptionGroup title="Glass effects">
+        <OptionRow label="Translucency" note={GLASS_NOTE[look.glass]}>
+          <Segmented
+            label="Translucency"
+            value={look.glass}
+            options={[
+              { value: 'off', label: 'Off' },
+              { value: 'bars', label: 'Bars' },
+              { value: 'surfaces', label: 'Everywhere' },
+            ]}
+            onChange={(v) => setAppearance({ glass: v })}
+          />
+        </OptionRow>
+        <SwitchRow
+          label="Blur that comes into focus"
+          note="Glass behind sheets and menus sharpens as they open. Best on a recent device"
+          checked={look.animatedBlur}
+          disabled={look.glass === 'off'}
+          onChange={(on) => setAppearance({ animatedBlur: on })}
+        />
+      </OptionGroup>
+      <p className="-mt-4 px-1 type-note text-text-low">Saved on this device.</p>
+    </>
   );
 }
 

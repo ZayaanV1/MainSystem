@@ -198,6 +198,7 @@ describe('every primitive is on the specimen page', () => {
     AboodMemory: 'Abood\'s right panel on Vision\'s desk; reads the live memory',
     VisionIsland: 'the centre of VisionChrome\'s top bar; reads the loaded day',
     MicButton: 'drawn inside CaptureBox on the page, where the browser can recognise speech',
+    WallpaperAndGlass: 'a Settings page; reads and writes the account\'s own wallpaper photo',
   };
 
   const specimen = readFileSync('src/routes/Specimen.tsx', 'utf8');

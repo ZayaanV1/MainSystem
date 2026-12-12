@@ -35,6 +35,7 @@ import { Mentioned } from '../components/Mentioned';
 import { ThemePicker } from '../components/ThemePicker';
 import { ArrangeToday } from '../components/ArrangeToday';
 import { Segmented } from '../components/Segmented';
+import { OptionGroup, OptionRow, PictureCards, SwitchRow } from '../components/SettingsCard';
 import { CommandPalette } from '../components/CommandPalette';
 import { Check, PopMenu } from '../components/PopMenu';
 import { CourseFolders } from '../components/CourseFolder';
@@ -155,6 +156,10 @@ export function Specimen() {
 
       <Section title="Segmented — one capsule sliding between two to four options">
         <SegmentedDemo />
+      </Section>
+
+      <Section title="Settings cards — a group of rows, a switch row, picture cards">
+        <SettingsCardDemo />
       </Section>
 
       <Section title="ThemePicker — real miniatures, tap to preview">
@@ -535,6 +540,30 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="type-h2 mb-3 px-4 text-text-hi">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function SettingsCardDemo() {
+  const [on, setOn] = useState(true);
+  const [pick, setPick] = useState<'a' | 'b'>('a');
+  return (
+    <>
+      <OptionGroup title="A group" aside="An aside">
+        <OptionRow label="A row" note="With a note under it">
+          <Button size="sm">Action</Button>
+        </OptionRow>
+        <SwitchRow label="A switch row" note="The whole row is the tap target" checked={on} onChange={setOn} />
+      </OptionGroup>
+      <PictureCards
+        label="Picture cards"
+        value={pick}
+        onChange={setPick}
+        options={[
+          { value: 'a', name: 'First', line: 'A drawn preview', art: <span className="pick-plus">A</span> },
+          { value: 'b', name: 'Second', line: 'Chosen by looking', art: <span className="pick-plus">B</span> },
+        ]}
+      />
+    </>
   );
 }
 

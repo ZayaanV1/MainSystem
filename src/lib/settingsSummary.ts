@@ -1,7 +1,6 @@
 import type { CheckinSettings } from './abood';
 import type { DigestSettings } from './planner';
 import type { Preferences } from './preferences';
-import type { ThemeChoice } from './theme';
 
 /**
  * The value each Settings row shows, in a word or two.
@@ -20,12 +19,11 @@ export function clock(h: number, m = 0): string {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h % 24 < 12 ? 'a.m.' : 'p.m.'}`;
 }
 
-const MODE: Record<ThemeChoice, string> = { system: 'Auto', light: 'Light', dark: 'Dark' };
 const LOOK: Record<string, string> = { glass: 'Glass', dots: 'Dot matrix', riso: 'Risograph', flap: 'Split-flap' };
 
-/** "Glass · Dark". `look` is the root's data-look, absent for Plain. */
-export function lookValue(look: string | undefined, mode: ThemeChoice): string {
-  return `${LOOK[look ?? ''] ?? 'Plain'} · ${MODE[mode]}`;
+/** "Glass · Dusk": the theme, then the colour scheme's name. */
+export function lookValue(look: string | undefined, scheme: string): string {
+  return `${LOOK[look ?? ''] ?? 'Plain'} · ${scheme}`;
 }
 
 /** When the digest arrives, or that it does not. */

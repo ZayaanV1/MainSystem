@@ -3,7 +3,8 @@ import { LOOKS, SKINS, applyLook, applySkin, type Look, type Skin } from '../lib
 import { saveLook, saveSkin, usePreferences } from '../lib/preferences';
 import { sweepFrom } from '../lib/transition';
 import { Button } from './Button';
-import { Chip } from './Chip';
+import { Segmented } from './Segmented';
+import { OptionGroup, OptionRow, PictureCards, SwitchRow } from './SettingsCard';
 import { clearBackdrop, loadBackdrop, setBackdrop } from '../lib/backdrop';
 import { GLASS_PRESETS, setAppearance, useAppearance, type VisionWallpaper } from '../lib/appearance';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -96,15 +97,11 @@ export function ThemePicker({ userId }: { userId: string }) {
         ))}
       </div>
 
-      {/* Folded, and named by what is chosen: seventeen cards with a kicker
-          and three lines each were most of a 2,947 px page, above the one
-          control people come here for (15 Nov 2026). A preview needs no
-          description, so the cards inside carry a name and nothing else. */}
-      <details className="theme-fold">
-        <summary className="settings-fold type-label text-text-mid">
-          Colours: <b className="text-text-hi">{SKINS.find((k) => k.id === shown.skin)?.name}</b>
-        </summary>
-      <div className="theme-cards mt-3" role="radiogroup" aria-label="Colour scheme">
+      {/* Swatches rather than seventeen miniatures: the theme cards above
+          already show the material, and a swatch is enough to tell schemes
+          apart. A tap still previews the whole app (11 Dec 2026). */}
+      <p className="kicker mt-4">Colour scheme</p>
+      <div className="scheme-grid" role="radiogroup" aria-label="Colour scheme">
         {SKINS.map((s) => (
           <button
             key={s.id}
@@ -112,17 +109,25 @@ export function ThemePicker({ userId }: { userId: string }) {
             role="radio"
             aria-checked={shown.skin === s.id}
             data-saved={prefs.skin === s.id || undefined}
-            className="theme-card"
+            className="scheme-chip"
             onClick={(e) => choose({ skin: s.id, look: shown.look }, e.currentTarget)}
           >
-            <span aria-hidden className={`theme-mini skin-${s.id} look-${shown.look} mode-${mode}`}>
-              <MiniToday />
+            <span aria-hidden className={`scheme-dot skin-${s.id} mode-${mode}`}>
+              <i />
+              <i />
             </span>
-            <span className="theme-card-name">{s.name}</span>
+            {s.name}
           </button>
         ))}
       </div>
-      </details>
+      {(() => {
+        const s = SKINS.find((k) => k.id === shown.skin);
+        return s && (
+          <p className="type-note text-text-low">
+            <b className="text-text-mid">{s.name}.</b> {s.line}. {s.reference}.
+          </p>
+        );
+      })()}
 
       {preview && (
         <div className="theme-preview-bar enter-fade" role="status">
@@ -151,9 +156,6 @@ export function ThemePicker({ userId }: { userId: string }) {
       {problem && <p className="type-note text-t-overdue">{problem}</p>}
       <p className="type-note text-text-low">The theme and colour scheme follow your account, so your phone and laptop match.</p>
 
-      <p className="kicker mt-4">Wallpaper</p>
-      <Wallpaper userId={userId} glass={shown.look === 'glass'} />
-      {shown.look === 'glass' && <GlassSettings />}
       {shown.look === 'riso' && <RisoSettings />}
     </div>
   );
@@ -161,22 +163,29 @@ export function ThemePicker({ userId }: { userId: string }) {
 
 /**
  * The wallpaper behind the glass: one of the bundled four or the account's
- * own photo, which follows the account and wins over them. Only Glass draws one, so under the
- * other themes it is kept and says so rather than disappearing.
+ * own photo, which follows the account and wins over them. Only Glass draws
+ * one, so under the other themes the page says so and keeps every choice.
  */
-const WALLPAPERS: { id: VisionWallpaper; name: string; line: string }[] = [
-  { id: 'ridges', name: 'Dusk ridges', line: 'Misty hills under a low rose glow, the default.' },
-  { id: 'satin', name: 'Velvet satin', line: 'Draped maroon and phthalo green.' },
-  { id: 'bloom', name: 'Phthalo bloom', line: 'Soft colour fields, the quietest behind text.' },
-  { id: 'room', name: 'The room', line: 'The daytime living room photo this replaced.' },
+const WALLPAPERS: { id: VisionWallpaper; name: string; line: string; thumb: string }[] = [
+  { id: 'ridges', name: 'Dusk ridges', line: 'Misty hills under a low rose glow', thumb: '/backdrops/ridges-sm.webp' },
+  { id: 'satin', name: 'Velvet satin', line: 'Draped maroon and phthalo green', thumb: '/backdrops/satin-sm.webp' },
+  { id: 'bloom', name: 'Phthalo bloom', line: 'Soft fields, the quietest behind text', thumb: '/backdrops/bloom-sm.webp' },
+  { id: 'room', name: 'The room', line: 'The daytime living room photo', thumb: '/backdrops/vision-sm.webp' },
 ];
 
-function Wallpaper({ userId, glass }: { userId: string; glass: boolean }) {
+/** Settings > Wallpaper and glass: what sits behind the panels, and how much of it shows through. */
+export function WallpaperAndGlass({ userId }: { userId: string }) {
+  const prefs = usePreferences();
   const [path, setPath] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const look = useAppearance();
+  // The dock and the hover lift exist only on a wide screen with a mouse;
+  // on a phone they were two controls that did nothing.
+  const desk = useMediaQuery('(min-width: 64rem)');
+  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const glass = prefs.look === 'glass';
 
   useEffect(() => {
     void loadBackdrop().then(setPath);
@@ -201,44 +210,26 @@ function Wallpaper({ userId, glass }: { userId: string; glass: boolean }) {
     else setPath(null);
   }
 
+  async function switchToGlass(from: Element) {
+    sweepFrom(from, () => applyLook('glass'));
+    const r = await saveLook(userId, 'glass');
+    if (r.error) setProblem(r.error);
+  }
+
+  const photoOn = look.visionBackground === 'photo';
+
   return (
-    <div className="mat flex flex-col gap-2 p-4">
-      <div role="radiogroup" aria-label="Wallpaper" className="flex flex-wrap gap-2">
-        {(['photo', 'off'] as const).map((v) => (
-          <Chip
-            key={v}
-            role="radio"
-            aria-checked={look.visionBackground === v}
-            selected={look.visionBackground === v}
-            onClick={() => setAppearance({ visionBackground: v })}
-          >
-            {v === 'photo' ? 'Photo' : 'No wallpaper'}
-          </Chip>
-        ))}
-      </div>
-      <p className="type-note text-text-mid">
-        {path === undefined
-          ? 'Checking'
-          : path
-            ? 'Your own photo, on every device. It shows instead of the bundled ones.'
-            : (WALLPAPERS.find((w) => w.id === look.visionWallpaper) ?? WALLPAPERS[0]).line}
-      </p>
-      {path === null && look.visionBackground === 'photo' && (
-        <div role="radiogroup" aria-label="Bundled wallpaper" className="flex flex-wrap gap-2">
-          {WALLPAPERS.map((w) => (
-            <Chip
-              key={w.id}
-              role="radio"
-              aria-checked={look.visionWallpaper === w.id}
-              selected={look.visionWallpaper === w.id}
-              onClick={() => setAppearance({ visionWallpaper: w.id })}
-            >
-              {w.name}
-            </Chip>
-          ))}
+    <>
+      {!glass && (
+        <div className="mat set-callout mb-6">
+          <p className="type-body text-text-mid">These show under the Glass theme. Your choices are kept for when you switch back.</p>
+          <Button variant="primary" size="sm" onClick={(e) => void switchToGlass(e.currentTarget)}>
+            Use Glass
+          </Button>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+
+      <OptionGroup title="Wallpaper" bare>
         <input
           ref={input}
           type="file"
@@ -247,105 +238,115 @@ function Wallpaper({ userId, glass }: { userId: string; glass: boolean }) {
           aria-label="Choose a wallpaper photo"
           onChange={(e) => void pick(e.target.files?.[0])}
         />
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-          {busy ? 'Saving' : path ? 'Change photo' : 'Use my own photo'}
-        </Button>
-        {path && (
-          <Button variant="quiet" size="sm" disabled={busy} onClick={() => void reset()}>
-            Use the default
-          </Button>
-        )}
-      </div>
-      {!glass && <p className="type-note text-text-low">The wallpaper shows behind the Glass theme. It is kept while you use another.</p>}
-      {problem && <p className="type-note text-t-overdue">{problem}</p>}
-    </div>
-  );
-}
-
-/**
- * The Glass theme's own settings: the glass itself and the desk. Per device,
- * because how clear and how frosted the glass can be is this device's GPU's
- * say. Every change shows at once behind this panel.
- */
-function GlassSettings() {
-  const look = useAppearance();
-  // The dock and the hover lift exist only on a wide screen with a mouse;
-  // on a phone they were two controls that did nothing.
-  const desk = useMediaQuery('(min-width: 64rem)');
-  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
-
-  return (
-    <div className="mat flex flex-col gap-2 p-4">
-      <span className="kicker">Glass</span>
-      <div role="radiogroup" aria-label="Glass" className="flex flex-wrap gap-2">
-        {(['frost', 'smoke'] as const).map((g) => (
-          <Chip
-            key={g}
-            role="radio"
-            aria-checked={look.visionGlass === g}
-            selected={look.visionGlass === g}
-            onClick={() => setAppearance({ visionGlass: g, ...GLASS_PRESETS[g] })}
-          >
-            {g === 'frost' ? 'Frost' : 'Smoke'}
-          </Chip>
-        ))}
-      </div>
-      <p className="type-note text-text-low">
-        {look.visionGlass === 'smoke' ? 'Darker, warmer glass.' : 'Light, frosty glass.'} The sliders below still move freely.
-      </p>
-      <Slider
-        label="See-through"
-        value={look.visionClear}
-        max={100}
-        step={5}
-        shown={`${look.visionClear}%`}
-        ends={['Solid', 'Clear']}
-        onChange={(v) => setAppearance({ visionClear: v })}
-      />
-      <Slider
-        label="Blur"
-        value={look.visionBlur}
-        max={40}
-        step={2}
-        shown={look.visionBlur ? `${look.visionBlur} px` : 'Off'}
-        ends={['None', 'Heavy']}
-        onChange={(v) => setAppearance({ visionBlur: v })}
-      />
-      <Slider
-        label="Dim the wallpaper"
-        value={look.visionDim}
-        max={100}
-        step={5}
-        shown={`${look.visionDim}%`}
-        ends={['Bright', 'Dark']}
-        disabled={look.visionBackground === 'off'}
-        onChange={(v) => setAppearance({ visionDim: v })}
-      />
-      {desk && (
-      <div role="radiogroup" aria-label="Navigation on a laptop" className="flex flex-wrap gap-2">
-        {(['floating', 'full'] as const).map((d) => (
-          <Chip key={d} role="radio" aria-checked={look.visionDock === d} selected={look.visionDock === d} onClick={() => setAppearance({ visionDock: d })}>
-            {d === 'floating' ? 'Floating dock' : 'Full-height sidebar'}
-          </Chip>
-        ))}
-      </div>
-      )}
-      {mouse && (
-      <label className="flex min-h-[var(--tap)] items-center justify-between gap-4">
-        <span className="type-label text-text-hi">Cards lift under the mouse</span>
-        <input
-          type="checkbox"
-          className="settings-switch"
-          checked={look.visionLift}
-          onChange={(e) => setAppearance({ visionLift: e.target.checked })}
+        <PictureCards
+          label="Wallpaper"
+          wide
+          value={!photoOn || path === undefined ? null : path ? ('own' as const) : look.visionWallpaper}
+          onChange={(v) => {
+            if (v === 'own') input.current?.click();
+            // Your own photo wins over the bundled ones, so choosing one of
+            // those means putting yours aside.
+            else {
+              setAppearance({ visionWallpaper: v, visionBackground: 'photo' });
+              if (path) void reset();
+            }
+          }}
+          options={[
+            ...WALLPAPERS.map((w) => ({
+              value: w.id as VisionWallpaper | 'own',
+              name: w.name,
+              line: w.line,
+              art: <img src={w.thumb} alt="" loading="lazy" decoding="async" />,
+            })),
+            {
+              value: 'own' as const,
+              name: busy ? 'Saving' : path ? 'Your photo' : 'Your own photo',
+              line: path ? 'On every device. Tap to change it' : 'Follows your account to every device',
+              art: <span className="pick-plus">+</span>,
+            },
+          ]}
         />
-      </label>
-      )}
-      <p className="type-note text-text-low">
-        The clearer the glass, the more the wallpaper dims behind it, so text always stays readable. These are
-        remembered on this device.
+        <div className="mat set-card mt-3">
+          <SwitchRow
+            label="Show a wallpaper"
+            note="Off leaves the glass over the colour scheme’s own ground"
+            checked={photoOn}
+            onChange={(on) => setAppearance({ visionBackground: on ? 'photo' : 'off' })}
+          />
+        </div>
+        {problem && <p className="mt-2 type-note text-t-overdue">{problem}</p>}
+      </OptionGroup>
+
+      <OptionGroup title="Glass" aside="Changes show behind this page">
+        <OptionRow label="Tint" note={look.visionGlass === 'smoke' ? 'Darker, warmer glass' : 'Light, frosty glass'}>
+          <Segmented
+            label="Glass tint"
+            value={look.visionGlass}
+            options={[
+              { value: 'frost', label: 'Frost' },
+              { value: 'smoke', label: 'Smoke' },
+            ]}
+            onChange={(g) => setAppearance({ visionGlass: g, ...GLASS_PRESETS[g] })}
+          />
+        </OptionRow>
+        <div className="set-row set-row-slider">
+          <Slider
+            label="See-through"
+            value={look.visionClear}
+            max={100}
+            step={5}
+            shown={`${look.visionClear}%`}
+            ends={['Solid', 'Clear']}
+            onChange={(v) => setAppearance({ visionClear: v })}
+          />
+        </div>
+        <div className="set-row set-row-slider">
+          <Slider
+            label="Blur"
+            value={look.visionBlur}
+            max={40}
+            step={2}
+            shown={look.visionBlur ? `${look.visionBlur} px` : 'Off'}
+            ends={['None', 'Heavy']}
+            onChange={(v) => setAppearance({ visionBlur: v })}
+          />
+        </div>
+        <div className="set-row set-row-slider">
+          <Slider
+            label="Dim the wallpaper"
+            value={look.visionDim}
+            max={100}
+            step={5}
+            shown={`${look.visionDim}%`}
+            ends={['Bright', 'Dark']}
+            disabled={!photoOn}
+            onChange={(v) => setAppearance({ visionDim: v })}
+          />
+        </div>
+      </OptionGroup>
+      <p className="-mt-4 mb-8 px-1 type-note text-text-low">
+        The clearer the glass, the more the wallpaper dims behind it, so text always stays readable. Saved on this device.
       </p>
-    </div>
+
+      {(desk || mouse) && (
+        <OptionGroup title="On a laptop">
+          {desk && (
+            <OptionRow label="Navigation">
+              <Segmented
+                label="Navigation on a laptop"
+                value={look.visionDock}
+                options={[
+                  { value: 'floating', label: 'Floating dock' },
+                  { value: 'full', label: 'Sidebar' },
+                ]}
+                onChange={(d) => setAppearance({ visionDock: d })}
+              />
+            </OptionRow>
+          )}
+          {mouse && <SwitchRow label="Cards lift under the mouse" checked={look.visionLift} onChange={(on) => setAppearance({ visionLift: on })} />}
+        </OptionGroup>
+      )}
+    </>
   );
 }
 
@@ -357,8 +358,9 @@ function GlassSettings() {
 function RisoSettings() {
   const look = useAppearance();
   return (
-    <div className="mat flex flex-col gap-2 p-4">
-      <span className="kicker">Risograph</span>
+    <div className="mt-4">
+    <OptionGroup title="Risograph">
+      <div className="set-row set-row-slider">
       <Slider
         label="Misregistration"
         value={look.risoReg}
@@ -368,7 +370,9 @@ function RisoSettings() {
         ends={['In register', 'Loose']}
         onChange={(v) => setAppearance({ risoReg: v })}
       />
-      <p className="type-note text-text-low">How far the second ink lands off the first. Remembered on this device.</p>
+      </div>
+    </OptionGroup>
+    <p className="-mt-4 px-1 type-note text-text-low">How far the second ink lands off the first. Saved on this device.</p>
     </div>
   );
 }

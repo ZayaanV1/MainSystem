@@ -199,7 +199,7 @@ function sections(aboodOn: boolean): Section[] {
           body: 'The calendar feed puts your deadlines in Apple, Google or Outlook Calendar. Replace the link at any time to cut off the old one.',
         },
       ],
-      go: { label: 'Open Appearance', href: '/settings/appearance' },
+      go: { label: 'Open Theme', href: '/settings/theme' },
     },
   ];
 }

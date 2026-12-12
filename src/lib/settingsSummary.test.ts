@@ -13,8 +13,8 @@ const digest = {
 
 describe('settings row values', () => {
   it('says each in a word or two', () => {
-    expect(lookValue('glass', 'dark')).toBe('Glass · Dark');
-    expect(lookValue(undefined, 'system')).toBe('Plain · Auto');
+    expect(lookValue('glass', 'Dusk')).toBe('Glass · Dusk');
+    expect(lookValue('plain', 'Velvet')).toBe('Plain · Velvet');
     expect(notificationsValue(digest)).toBe('7:00 a.m.');
     expect(notificationsValue({ ...digest, digest_enabled: false })).toBe('Off');
     expect(featuresValue({ hidden: [], modulesOff: [] })).toBe('All on');
