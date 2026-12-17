@@ -56,6 +56,8 @@ export function CoursePage({
   const [prepFor, setPrepFor] = useState<CourseEvent | null>(null);
   const [explaining, setExplaining] = useState(false);
   const [revision, setRevision] = useState(0);
+  /** What the last prep plan did, said once under Coming up. */
+  const [prepNote, setPrepNote] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -110,6 +112,12 @@ export function CoursePage({
 
           <ComingUp work={loaded.work} events={loaded.events} onOpenWork={onOpenWork} onPrep={setPrepFor} />
 
+          {prepNote && (
+            <p role="status" className="enter-fade -mt-4 mb-6 px-4 type-note text-text-mid">
+              {prepNote}
+            </p>
+          )}
+
           <SheetPresence>
             {prepFor && (
               <ExamPrep
@@ -117,7 +125,15 @@ export function CoursePage({
                 course={course}
                 userId={userId}
                 onClose={() => setPrepFor(null)}
-                onAdded={() => {
+                onAdded={(count, pin) => {
+                  setPrepNote(
+                    `${count} prep ${count === 1 ? 'session' : 'sessions'} added for ${prepFor.title}, booked from their days.` +
+                      (pin === 'pinned'
+                        ? ' The practice exam is pinned at the time the real one starts.'
+                        : pin === 'busy'
+                          ? ' The exam’s time of day is taken on the practice day, so the practice exam goes wherever it fits.'
+                          : ''),
+                  );
                   setRevision((n) => n + 1);
                   onChanged?.();
                 }}
