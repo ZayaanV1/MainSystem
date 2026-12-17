@@ -12,7 +12,7 @@
     />
 
     <title>Knott</title>
-    <meta name="description" content="Personal planner" />
+    <meta name="description" content="Knott is a student planner for coursework, deadlines and the week ahead." />
 
     <!-- Matches --ink-900, so the status bar and the app agree and there is no
          white flash on launch. -->
@@ -29,9 +29,10 @@
     <meta name="apple-mobile-web-app-title" content="Knott" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <!-- The planner holds personal health and coursework data. It has no
-         business appearing in a search index. -->
-    <meta name="robots" content="noindex, nofollow" />
+    <!-- Indexed since the launch at getknott.dev (17 Dec 2026). Only the
+         signed-out welcome page can be crawled: everything with a person's
+         data in it is behind the sign-in, and robots.txt keeps crawlers to
+         the welcome and privacy pages. -->
 
     <!-- Fonts are self-hosted, so preloading the two used above the fold
          removes the only remaining text reflow on launch: the body face, and
