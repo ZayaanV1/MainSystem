@@ -240,8 +240,15 @@ export function KnotStrand({ children, syncRef }: { children: ReactNode; syncRef
       cancelAnimationFrame(raf);
       raf = 0;
     };
-    const onVisibility = () => (document.hidden ? stop() : start());
+    // Seventy thousand points are not drawn for a page scrolled past them.
+    let onScreen = true;
+    const onVisibility = () => (document.hidden || !onScreen ? stop() : start());
     document.addEventListener('visibilitychange', onVisibility);
+    const seen = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      onVisibility();
+    });
+    seen.observe(box);
     resize();
     start();
 
@@ -253,6 +260,7 @@ export function KnotStrand({ children, syncRef }: { children: ReactNode; syncRef
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('pointerdown', onDown);
       document.removeEventListener('visibilitychange', onVisibility);
+      seen.disconnect();
       for (const l of layers) l.canvas.removeEventListener('webglcontextlost', onLost);
     };
   }, [syncRef]);
