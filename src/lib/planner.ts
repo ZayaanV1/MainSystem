@@ -1210,6 +1210,11 @@ export async function setEventMark(id: string, grade: number | null): Promise<vo
   await enqueue('events', 'update', { grade_percent: grade }, { id });
 }
 
+/** What an exam covers (0062), typed by hand. Queued like any other write. */
+export async function setEventTopics(id: string, topics: string[]): Promise<void> {
+  await enqueue('events', 'update', { topics: topics.map((t) => t.trim()).filter(Boolean) }, { id });
+}
+
 /* ============================================================================
    Recurring coursework.
    ========================================================================= */

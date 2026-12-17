@@ -57,6 +57,8 @@ export interface WidgetContext {
   onOpen: (a: Assignment) => void;
   /** Opens the Month screen on this day. */
   onOpenDay: (day: DayKey) => void;
+  /** Opens an exam or presentation's overlay (ExamSheet) over Today. */
+  onOpenExam: (e: PlannerEvent) => void;
   /** Opens a course's page. */
   onOpenCourse: (id: string) => void;
   /** Opens Schedule, where every dated thing is listed in full. */
@@ -392,6 +394,9 @@ function List({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
 /* ------------------------------------------------------------- events --- */
 
 /** Timed events still to come or under way, soonest first. */
+/** Exams and presentations open their own overlay rather than their day. */
+const isExam = (e: PlannerEvent) => e.kind === 'exam' || e.kind === 'presentation';
+
 function upcoming(ctx: WidgetContext): PlannerEvent[] {
   const t = ctx.now.getTime();
   return (ctx.events ?? [])
@@ -417,7 +422,9 @@ function ClassW({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
   const head = live ? (e.kind === 'class' ? 'In class now' : 'On now') : label;
   const course = courseOf(ctx, e.course_id);
   const when = `${daysBetween(ctx.today, localDayKey(start)) === 0 ? '' : `${formatDay(localDayKey(start)).split(',')[0]} `}${formatTimeRange(start, e.ends_at ? new Date(e.ends_at) : null)}`;
-  const hit = <Hit label={`Open ${formatDay(dayOf(e.starts_at))}`} onClick={() => ctx.onOpenDay(dayOf(e.starts_at))} />;
+  const hit = isExam(e)
+    ? <Hit label={`Open ${e.title}`} onClick={() => ctx.onOpenExam(e)} />
+    : <Hit label={`Open ${formatDay(dayOf(e.starts_at))}`} onClick={() => ctx.onOpenDay(dayOf(e.starts_at))} />;
   if (w.size === 'strip')
     return (
       <>
@@ -468,6 +475,8 @@ interface DayThing {
   /** No time of its own: an all-day exam printed "12:00 a.m.", its stored start. */
   allDay?: boolean;
   work?: Assignment;
+  /** Set for an exam or presentation, which opens its own overlay. */
+  event?: PlannerEvent;
 }
 
 function thingsByDay(ctx: WidgetContext, events: PlannerEvent[]): Map<DayKey, DayThing[]> {
@@ -488,7 +497,7 @@ function thingsByDay(ctx: WidgetContext, events: PlannerEvent[]): Map<DayKey, Da
     const exam = e.kind === 'exam' || e.kind === 'presentation';
     if (!exam && !calendarDue.has(e)) continue;
     const at = new Date(e.starts_at);
-    put(localDayKey(at), { key: e.id, title: e.title, at, course: courseOf(ctx, e.course_id), exam, allDay: e.all_day });
+    put(localDayKey(at), { key: e.id, title: e.title, at, course: courseOf(ctx, e.course_id), exam, allDay: e.all_day, event: exam ? e : undefined });
   }
   for (const list of out.values()) list.sort((a, b) => a.at.getTime() - b.at.getTime());
   return out;
@@ -582,7 +591,7 @@ function Week({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
       <ul className="bw-wklist">
         {list.length ? list.map(({ d, t }) => (
           <li key={t.key} className="bw-rel">
-            <Hit label={t.work ? `Open ${t.title}` : `Open ${formatDay(d)}`} onClick={() => (t.work ? ctx.onOpen(t.work) : ctx.onOpenDay(d))} />
+            <Hit label={t.work || t.event ? `Open ${t.title}` : `Open ${formatDay(d)}`} onClick={() => (t.work ? ctx.onOpen(t.work) : t.event ? ctx.onOpenExam(t.event) : ctx.onOpenDay(d))} />
             <span className="bw-unit">{weekday(d, 'short')}</span>
             <span className="bw-meta bw-strong"><Dot course={t.course} /><span>{t.exam ? `Exam: ${t.title}` : t.title}</span></span>
             <span className="bw-unit">{t.allDay ? 'All day' : formatTime(t.at)}</span>
@@ -654,7 +663,7 @@ function Month({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
           {t.work ? (
             <button type="button" className="bw-link bw-strong" onClick={() => ctx.onOpen(t.work!)}>{t.title}</button>
           ) : (
-            <button type="button" className="bw-link bw-strong" onClick={() => ctx.onOpenDay(sel)}>{t.exam ? `Exam: ${t.title}` : t.title}</button>
+            <button type="button" className="bw-link bw-strong" onClick={() => (t.event ? ctx.onOpenExam(t.event) : ctx.onOpenDay(sel))}>{t.exam ? `Exam: ${t.title}` : t.title}</button>
           )}
           <em>{t.allDay ? 'All day' : formatTime(t.at)}</em>
         </li>
@@ -702,7 +711,7 @@ function Exams({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
         <span className="bw-baseline"><span className="bw-num bw-n-xl tabular-nums">{days}</span><span className="bw-unit">{days === 1 ? 'day' : 'days'}</span></span>
         <div className="bw-grow" />
         <span className="bw-t2">{e.title}</span>
-        <Hit label={`Open ${formatDay(dayOf(e.starts_at))}`} onClick={() => ctx.onOpenDay(dayOf(e.starts_at))} />
+        <Hit label={`Open ${e.title}`} onClick={() => ctx.onOpenExam(e)} />
         <span className="bw-meta"><Dot course={courseOf(ctx, e.course_id)} /><span>{days < 7 ? `${weekday(localDayKey(new Date(e.starts_at)), 'short')} ${formatTime(new Date(e.starts_at))}` : formatDay(localDayKey(new Date(e.starts_at)))}</span></span>
       </>
     );
@@ -714,7 +723,7 @@ function Exams({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
           const n = daysUntil(new Date(x.starts_at), ctx.now);
           return (
             <li key={x.id} className="bw-row bw-center bw-rel">
-              <Hit label={`Open ${formatDay(dayOf(x.starts_at))}`} onClick={() => ctx.onOpenDay(dayOf(x.starts_at))} />
+              <Hit label={`Open ${x.title}`} onClick={() => ctx.onOpenExam(x)} />
               <span className="bw-num bw-n-m bw-daycol tabular-nums">{n}<small>d</small></span>
               <span className="bw-row-main">
                 <span className="bw-row-t">{x.title}</span>
@@ -734,13 +743,13 @@ function Exams({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
 /** What is left of today: timed events not yet over and today's deadlines, topped up from tomorrow. */
 function restOfDay(ctx: WidgetContext, n: number) {
   const t = ctx.now.getTime();
-  const rows: { key: string; at: Date; title: string; course: Course | undefined; live?: boolean; due?: boolean; tomorrow?: boolean; work?: Assignment }[] = [];
+  const rows: { key: string; at: Date; title: string; course: Course | undefined; live?: boolean; due?: boolean; tomorrow?: boolean; work?: Assignment; event?: PlannerEvent }[] = [];
   for (const e of ctx.events ?? []) {
     if (e.all_day) continue;
     const s = new Date(e.starts_at);
     const end = new Date(e.ends_at ?? e.starts_at).getTime();
     const day = localDayKey(s);
-    if (day === ctx.today && end > t) rows.push({ key: e.id, at: s, title: e.title, course: courseOf(ctx, e.course_id), live: s.getTime() <= t });
+    if (day === ctx.today && end > t) rows.push({ key: e.id, at: s, title: e.title, course: courseOf(ctx, e.course_id), live: s.getTime() <= t, event: isExam(e) ? e : undefined });
   }
   for (const a of open(ctx)) {
     if (a.due_at && localDayKey(new Date(a.due_at)) === ctx.today) rows.push({ key: a.id, at: new Date(a.due_at), title: `Due: ${a.title}`, course: courseOf(ctx, a.course_id), due: true, work: a });
@@ -750,7 +759,7 @@ function restOfDay(ctx: WidgetContext, n: number) {
     const tomorrow = addDays(ctx.today, 1);
     for (const e of ctx.events ?? []) {
       if (rows.length >= n) break;
-      if (!e.all_day && localDayKey(new Date(e.starts_at)) === tomorrow) rows.push({ key: e.id, at: new Date(e.starts_at), title: e.title, course: courseOf(ctx, e.course_id), tomorrow: true });
+      if (!e.all_day && localDayKey(new Date(e.starts_at)) === tomorrow) rows.push({ key: e.id, at: new Date(e.starts_at), title: e.title, course: courseOf(ctx, e.course_id), tomorrow: true, event: isExam(e) ? e : undefined });
     }
   }
   return rows.slice(0, n);
@@ -760,8 +769,8 @@ function DayRows({ ctx, n, stack = false }: { ctx: WidgetContext; n: number; sta
   const rows = restOfDay(ctx, n);
   const hit = (r: (typeof rows)[number]) => (
     <Hit
-      label={r.work ? `Open ${r.work.title}` : `Open ${formatDay(localDayKey(r.at))}`}
-      onClick={() => (r.work ? ctx.onOpen(r.work) : ctx.onOpenDay(localDayKey(r.at)))}
+      label={r.work ? `Open ${r.work.title}` : r.event ? `Open ${r.event.title}` : `Open ${formatDay(localDayKey(r.at))}`}
+      onClick={() => (r.work ? ctx.onOpen(r.work) : r.event ? ctx.onOpenExam(r.event) : ctx.onOpenDay(localDayKey(r.at)))}
     />
   );
   if (!rows.length) return <p className="bw-unit">Nothing else today.</p>;

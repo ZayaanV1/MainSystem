@@ -334,6 +334,7 @@ export function Today({
           onOpenDay={onOpenDay}
           onOpenCourse={onOpenCourse}
           onOpenSchedule={onOpenSchedule}
+          onChanged={() => void reload()}
           sized={sized}
           onUndoable={setUndoable}
         />

@@ -32,4 +32,26 @@ describe('prepSessions', () => {
   it('gives each session a size', () => {
     expect(prepSessions('2026-10-30', '2026-10-12').every((s) => s.effort_minutes > 0)).toBe(true);
   });
+
+  it('spreads topics over the study sessions, in order, none dropped', () => {
+    const s = prepSessions('2026-10-30', '2026-10-12', ['Limits', 'Derivatives', 'Chain rule', 'Integrals']);
+    expect(s.map((x) => x.title)).toEqual([
+      'Summary sheet for Limits, Derivatives',
+      'Work through Chain rule',
+      'Practice problems on Integrals',
+      'A practice exam, timed',
+      'Light review of the summary sheet',
+    ]);
+  });
+
+  it('leaves a study session generic when there are fewer topics than sessions', () => {
+    const s = prepSessions('2026-10-30', '2026-10-12', ['Limits']);
+    expect(s[0].title).toBe('Summary sheet for Limits');
+    expect(s[1].title).toBe('Work through the weakest topics');
+  });
+
+  it('puts every topic in the light review when no study session is left', () => {
+    const s = prepSessions('2026-10-15', '2026-10-12', ['Limits', ' ', 'Integrals']);
+    expect(s.map((x) => x.title)).toEqual(['A practice exam, timed', 'Light review: Limits, Integrals']);
+  });
 });
