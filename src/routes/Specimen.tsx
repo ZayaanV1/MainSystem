@@ -12,6 +12,7 @@ import { UndoBar } from '../components/UndoBar';
 import { WeekStrip } from '../components/WeekStrip';
 import { DotClock } from '../components/DotClock';
 import { FlapClock } from '../components/FlapClock';
+import { KnotStrand } from '../components/KnotStrand';
 import { groupWeek } from '../lib/week';
 import { todayKey } from '../lib/time';
 import type { PlannerEvent } from '../lib/planner';
@@ -237,6 +238,14 @@ export function Specimen() {
         <div className="masthead-matrix flex items-end justify-between gap-3 px-4">
           <p aria-hidden className="type-masthead text-text-hi">Thursday</p>
           <FlapClock />
+        </div>
+      </Section>
+
+      <Section title="KnotStrand — the trefoil in rim-lit dust, tied through the wordmark (Sign in)">
+        <div className="relative h-80 overflow-hidden">
+          <KnotStrand>
+            <p aria-hidden className="signin-grand-word" style={{ fontSize: '9rem' }}>Knot</p>
+          </KnotStrand>
         </div>
       </Section>
 

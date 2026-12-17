@@ -2304,6 +2304,171 @@ button.chip:active {
   color: var(--text-hi);
 }
 
+/* ---- the grand sign-in ------------------------------------------------------
+   The name first, at full width, with the trefoil tied through it (see
+   KnotStrand). Phthalo pools behind the knot, which is the ground-wash job the
+   tokens give it; ember only glows at the foot. Opening the form lifts the
+   knot into the top of the screen and shrinks the word, so the card never
+   sits on the letters. */
+.signin-grand {
+  position: relative;
+  max-width: none;
+  gap: 0;
+  overflow: hidden;
+}
+
+.signin-wash,
+.signin-wash::before,
+.signin-wash::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.signin-wash::before {
+  content: '';
+  background: radial-gradient(42% 46% at 50% 44%, var(--accent-2) 0%, transparent 74%);
+  opacity: 0.45;
+  animation: signin-breathe 8s ease-in-out infinite;
+}
+
+.signin-wash::after {
+  content: '';
+  background: radial-gradient(70% 34% at 50% 104%, var(--accent) 0%, transparent 70%);
+  opacity: 0.13;
+}
+
+@keyframes signin-breathe {
+  50% {
+    opacity: 0.32;
+  }
+}
+
+.knot-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* KnotStrand reads its dust colour from here. */
+  color: var(--text-hi);
+}
+
+.signin-grand[data-open] .knot-stage {
+  bottom: 52%;
+}
+
+.knot-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.knot-wrapped {
+  position: relative;
+}
+
+.signin-grand-word {
+  margin: 0;
+  /* Fraunces by name, not --font-display: the wordmark is the same in every theme. */
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: min(31vw, 58vh);
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  color: var(--text-hi);
+  transform: translateY(-4%);
+}
+
+.signin-grand[data-open] .signin-grand-word {
+  font-size: min(24vw, 30vh);
+}
+
+.signin-grand-foot {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 27.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin: auto auto 0;
+  padding-bottom: 4vh;
+}
+
+.signin-grand-foot .signin-card {
+  align-self: stretch;
+}
+
+.signin-grand-line {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--text-mid);
+}
+
+/* The Strand button. A run of ember light goes round the rim once for every
+   pulse that passes a point on the knot's strand: KnotStrand sets
+   --strand-a from its own clock each frame, so the two never drift apart. */
+.strand-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 2rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-pill);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-hi);
+  background:
+    linear-gradient(var(--ink-800), var(--ink-800)) padding-box,
+    conic-gradient(
+        from var(--strand-a, 0deg),
+        var(--ink-500) 0 62%,
+        var(--accent) 80%,
+        var(--text-hi) 86%,
+        var(--accent) 90%,
+        var(--ink-500) 100%
+      )
+      border-box;
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3);
+}
+
+.strand-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--strand-a, 0deg), transparent 0 70%, var(--accent) 84%, transparent 94%);
+  filter: blur(14px);
+  opacity: 0.55;
+}
+
+.strand-btn-arrow {
+  display: inline-block;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.3);
+}
+
+.strand-btn:hover .strand-btn-arrow {
+  transform: translateX(5px);
+}
+
+.strand-btn:focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-wash::before {
+    animation: none;
+  }
+}
+
 /* A control inside a well's right edge (Field's trailing slot). */
 .field-trail {
   position: relative;
