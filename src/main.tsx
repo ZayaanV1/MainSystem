@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { inject } from '@vercel/analytics';
 import { registerServiceWorker } from './lib/sw';
 import { applyTheme, readTheme, watchSystemTheme } from './lib/theme';
 import { markBrowserChrome } from './lib/install';
@@ -9,6 +10,8 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 registerServiceWorker();
+// Page views only, served from our own origin (CSP stays 'self'); no cookies, no content.
+inject();
 
 /*
  * The inline script in index.html already applied the theme before paint.
