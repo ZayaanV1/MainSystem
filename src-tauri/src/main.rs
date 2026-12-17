@@ -5,7 +5,7 @@ use tauri::webview::{NewWindowResponse, WebviewWindowBuilder};
 use tauri::{Manager, Url, WebviewUrl};
 use tauri_plugin_opener::OpenerExt;
 
-const APP_URL: &str = "https://main-system-beta.vercel.app";
+const APP_URL: &str = "https://www.getknott.dev";
 
 /// The app's own pages stay in the window; anything else is a link out.
 fn is_app(url: &Url) -> bool {
@@ -55,8 +55,8 @@ mod tests {
 
     #[test]
     fn only_the_app_origin_stays_in_the_window() {
-        assert!(is_app(&Url::parse("https://main-system-beta.vercel.app/settings").unwrap()));
+        assert!(is_app(&Url::parse("https://www.getknott.dev/settings").unwrap()));
         assert!(!is_app(&Url::parse("https://accounts.google.com/o/oauth2").unwrap()));
-        assert!(!is_app(&Url::parse("http://main-system-beta.vercel.app/").unwrap()));
+        assert!(!is_app(&Url::parse("http://www.getknott.dev/").unwrap()));
     }
 }

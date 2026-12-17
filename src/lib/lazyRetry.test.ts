@@ -6,9 +6,9 @@ import { failedModuleUrl, isDownloadFailure } from './lazyRetry';
 // because importing the same address again fails without asking the network.
 describe('reading a failed download', () => {
   it('Chrome names the file', () => {
-    const e = new TypeError('Failed to fetch dynamically imported module: https://main-system-beta.vercel.app/assets/AssignmentEditor-Ck91_T6Y.js');
+    const e = new TypeError('Failed to fetch dynamically imported module: https://www.getknott.dev/assets/AssignmentEditor-Ck91_T6Y.js');
     expect(isDownloadFailure(e)).toBe(true);
-    expect(failedModuleUrl(e)).toBe('https://main-system-beta.vercel.app/assets/AssignmentEditor-Ck91_T6Y.js');
+    expect(failedModuleUrl(e)).toBe('https://www.getknott.dev/assets/AssignmentEditor-Ck91_T6Y.js');
   });
 
   it('Firefox names the file', () => {
