@@ -546,9 +546,12 @@ export async function addAssignment(
     weight_percent?: number | null;
     /** Capture keeps the wording a read title was taken from here. */
     notes?: string | null;
+    /** Not before this local day: Autoplan places nothing earlier. Exam prep sets it. */
+    start_after?: string | null;
   },
 ): Promise<void> {
   await enqueue('assignments', 'insert', {
+    ...(fields.start_after ? { start_after: fields.start_after } : {}),
     ...(fields.id ? { id: fields.id } : {}),
     user_id: userId,
     title: fields.title.trim(),

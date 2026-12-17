@@ -13,6 +13,7 @@ import {
   type ConnectorCtx,
 } from './connector.ts';
 import { replan } from './autoplan.ts';
+import { mockSlot, prepDue, prepFor, sessionTitle, slotIsFree } from './examPrep.ts';
 import { applyUndo, type ChangeRow, type UndoStep } from './undo.ts';
 import { addDays, formatTime, localDayKey, localHourMinute, startOfDayUTC, wallClockToUTC } from './time.ts';
 
@@ -1125,6 +1126,92 @@ const undoLast = tool({
   },
 });
 
+/* ---- exam prep ----------------------------------------------------------- */
+
+const planExamPrep = tool({
+  name: 'plan_exam_prep',
+  description:
+    'Plan study for an exam or presentation on the calendar: spaced prep sessions that grow toward it, each booked on its day and booked again before the exam if missed, with the practice exam at the real exam\u2019s time of day when that slot is free.',
+  inputSchema: { type: 'object', properties: { event_id: idProp }, required: ['event_id'], additionalProperties: false },
+  readOnly: false,
+  async run(args, ctx) {
+    const id = uuid(args, 'event_id');
+    const exam = await owned(ctx, 'events', id, 'id, title, kind, course_id, starts_at, ends_at, all_day');
+    if (Date.parse(exam.starts_at) <= ctx.now.getTime()) throw new ToolError('That has already started, so there is nothing left to plan before it.');
+    const sessions = prepFor(exam, ctx.now, ctx.tz);
+    if (!sessions.length) throw new ToolError('There is no day left before it to plan for.');
+    const due = prepDue(exam, ctx.tz);
+    const already = await must(
+      ctx.db.from('assignments').select('id').eq('user_id', ctx.userId).eq('due_at', due.due_at).ilike('title', `${String(exam.title).replace(/[\\%_]/g, (c: string) => `\\${c}`)}:%`).limit(1),
+    );
+    if (already?.length) throw new ToolError(`Prep for “${exam.title}” is already planned.`);
+
+    const added: { id: string; title: string; mock: boolean; session: (typeof sessions)[number] }[] = [];
+    for (const sess of sessions) {
+      const title = sessionTitle(exam.title, sess);
+      const row = await must(
+        ctx.db
+          .from('assignments')
+          .insert({
+            user_id: ctx.userId,
+            title,
+            course_id: exam.course_id ?? null,
+            ...due,
+            start_after: sess.day,
+            effort_minutes: sess.effort_minutes,
+            notes: null,
+          })
+          .select('id')
+          .single(),
+      );
+      await commit(ctx, 'plan_exam_prep', 'assignments', row.id, null, `Added the prep session “${title}”`, () =>
+        ctx.db.from('assignments').delete().eq('id', row.id),
+      );
+      added.push({ id: row.id, title, mock: Boolean(sess.mock), session: sess });
+    }
+
+    // The practice exam at the real exam's time of day, when that slot is free.
+    let mockAt: string | null = null;
+    const mock = added.find((a) => a.mock);
+    const slot = mock ? mockSlot(exam, mock.session, ctx.tz) : null;
+    if (mock && slot) {
+      const from = new Date(Date.parse(slot.starts_at) - 6 * 3_600_000).toISOString();
+      const to = new Date(Date.parse(slot.starts_at) + (slot.minutes + 360) * 60_000).toISOString();
+      const [events, blocks] = await Promise.all([
+        must(ctx.db.from('events').select('starts_at, ends_at').eq('user_id', ctx.userId).eq('all_day', false).gte('starts_at', from).lt('starts_at', to).limit(200)),
+        must(ctx.db.from('planned_blocks').select('starts_at, minutes, assignment_id').eq('user_id', ctx.userId).eq('state', 'planned').gte('starts_at', from).lt('starts_at', to).limit(200)),
+      ]);
+      const busy = [
+        ...((events ?? []) as { starts_at: string; ends_at: string | null }[]).map((e) => {
+          const start = Date.parse(e.starts_at);
+          return { start, end: e.ends_at ? Date.parse(e.ends_at) : start + 3_600_000 };
+        }),
+        ...((blocks ?? []) as { starts_at: string; minutes: number; assignment_id: string }[])
+          .filter((b) => b.assignment_id !== mock.id)
+          .map((b) => ({ start: Date.parse(b.starts_at), end: Date.parse(b.starts_at) + b.minutes * 60_000 })),
+      ];
+      if (slotIsFree(slot, busy, ctx.now)) {
+        const { error } = await ctx.db.from('planned_blocks').insert({
+          user_id: ctx.userId,
+          assignment_id: mock.id,
+          starts_at: slot.starts_at,
+          minutes: slot.minutes,
+          state: 'planned',
+          pinned: true,
+          reason: 'Practice exam, at the time of day the real one starts',
+        });
+        if (!error) mockAt = when(slot.starts_at, true, ctx.tz);
+      }
+    }
+    return json({
+      planned_for: exam.title,
+      sessions: added.map((a) => ({ id: a.id, title: a.title, from: a.session.day, minutes: a.session.effort_minutes })),
+      practice_exam: mockAt ? `pinned at ${mockAt}` : mock ? 'placed wherever it fits: the exam\u2019s time of day is taken that day' : null,
+      plan: await replanAfter(ctx),
+    });
+  },
+});
+
 export const EDIT_TOOLS: ToolDef<ConnectorCtx>[] = [
   updateWork,
   deleteWork,
@@ -1153,6 +1240,7 @@ export const EDIT_TOOLS: ToolDef<ConnectorCtx>[] = [
   moveBlock,
   setBlock,
   replanNow,
+  planExamPrep,
   updatePlanSettings,
   updateSettings,
   undoLast,
