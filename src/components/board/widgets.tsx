@@ -7,6 +7,7 @@ import { urgencyFor } from '../../lib/urgency';
 import { whatNow, type Task } from '../../lib/intelligence';
 import { buildMonth, monthLabel, shiftMonth, startOfMonth } from '../../lib/month';
 import { courseGrades } from '../../lib/grades';
+import { isExamEvent } from '../../lib/examPrep';
 import { elapsedLabel, readSession, startSession, type FocusSession } from '../../lib/focus';
 import { goalProgress, type Goal } from '../../lib/goals';
 import { photoUrl } from '../../lib/boardPhotos';
@@ -395,7 +396,7 @@ function List({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
 
 /** Timed events still to come or under way, soonest first. */
 /** Exams and presentations open their own overlay rather than their day. */
-const isExam = (e: PlannerEvent) => e.kind === 'exam' || e.kind === 'presentation';
+const isExam = isExamEvent;
 
 function upcoming(ctx: WidgetContext): PlannerEvent[] {
   const t = ctx.now.getTime();
@@ -494,7 +495,7 @@ function thingsByDay(ctx: WidgetContext, events: PlannerEvent[]): Map<DayKey, Da
   // A deadline the calendar holds and nothing tracks yet is due all the same.
   const calendarDue = new Set(untrackedDeadlines(events, ctx.assignments ?? []));
   for (const e of events) {
-    const exam = e.kind === 'exam' || e.kind === 'presentation';
+    const exam = isExam(e);
     if (!exam && !calendarDue.has(e)) continue;
     const at = new Date(e.starts_at);
     put(localDayKey(at), { key: e.id, title: e.title, at, course: courseOf(ctx, e.course_id), exam, allDay: e.all_day, event: exam ? e : undefined });
@@ -621,7 +622,7 @@ function Month({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
   }, [anchor, home]);
   if (ctx.assignments === null || ctx.events === null) return <><Head>Month</Head><Waiting /></>;
   const events = extra ?? ctx.events;
-  const grid = buildMonth(anchor, ctx.assignments, events.filter((e) => e.kind === 'exam' || e.kind === 'presentation'), ctx.today);
+  const grid = buildMonth(anchor, ctx.assignments, events.filter(isExam), ctx.today);
   const byDay = thingsByDay(ctx, events);
   const name = monthLabel(anchor);
   const cells = grid.weeks.flat();
@@ -700,7 +701,7 @@ function Month({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
 
 function Exams({ w, ctx }: { w: Widget; ctx: WidgetContext }) {
   if (ctx.events === null) return <><Head>Exams</Head><Waiting /></>;
-  const exams = upcoming(ctx).filter((e) => e.kind === 'exam');
+  const exams = upcoming(ctx).filter((e) => e.kind !== 'presentation' && isExam(e));
   if (!exams.length) return <><Head>Exams</Head><div className="bw-grow" /><p className="bw-t2">No exams in the next two months.</p></>;
   const e = exams[0];
   const days = daysUntil(new Date(e.starts_at), ctx.now);

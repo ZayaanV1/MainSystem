@@ -12,6 +12,7 @@ import { moveCapsule } from '../lib/motion';
 import { TickPills } from '../components/TickPills';
 import { SheetPresence } from '../components/Sheet';
 import { ExamSheet } from '../components/ExamSheet';
+import { isExamEvent } from '../lib/examPrep';
 
 /**
  * Today on Vision's desk: the dashboard (lib/vision.ts, Oct 2026).
@@ -48,7 +49,7 @@ export interface VisionTodayProps {
   onChanged: () => void;
 }
 
-const isExam = (e: PlannerEvent) => e.kind === 'exam' || e.kind === 'presentation';
+const isExam = isExamEvent;
 
 export function VisionToday(props: VisionTodayProps) {
   const { data, now, today } = props;

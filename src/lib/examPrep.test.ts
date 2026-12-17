@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepSessions } from './examPrep';
+import { isExamEvent, prepSessions } from './examPrep';
 
 describe('prepSessions', () => {
   it('spaces sessions 10, 7, 4, 2 and 1 days out when there is time', () => {
@@ -53,5 +53,19 @@ describe('prepSessions', () => {
   it('puts every topic in the light review when no study session is left', () => {
     const s = prepSessions('2026-10-15', '2026-10-12', ['Limits', ' ', 'Integrals']);
     expect(s.map((x) => x.title)).toEqual(['A practice exam, timed', 'Light review: Limits, Integrals']);
+  });
+});
+
+describe('isExamEvent', () => {
+  it.each([
+    [{ kind: 'exam', title: 'Anything' }, true],
+    [{ kind: 'presentation', title: 'Pitch' }, true],
+    // Mirrored before the sync classified titles: still an exam by name.
+    [{ kind: 'other', title: 'COEN 212-F Final Exam – Digital Systems Design I' }, true],
+    [{ kind: 'other', title: 'Deadline to submit documentation for exam accommodations' }, false],
+    [{ kind: 'class', title: 'Exam review lecture' }, false],
+    [{ kind: 'other', title: 'Gym' }, false],
+  ] as const)('%o is %s', (e, want) => {
+    expect(isExamEvent(e)).toBe(want);
   });
 });

@@ -1,4 +1,16 @@
 import { addDays, daysBetween, type DayKey } from './time';
+import { kindOf } from '../../supabase/functions/_shared/feedsync';
+import type { PlannerEvent } from './planner';
+
+/**
+ * Whether an event is an exam or presentation, for opening the exam overlay.
+ *
+ * The kind when it says so, and otherwise the title, read the way the
+ * calendar sync reads it: events mirrored before the sync classified titles,
+ * or added by hand as "other", are still exams when they are called one.
+ */
+export const isExamEvent = (e: Pick<PlannerEvent, 'kind' | 'title'>) =>
+  e.kind === 'exam' || e.kind === 'presentation' || (e.kind === 'other' && kindOf(e.title) === 'exam');
 
 /**
  * A prep plan for an exam: a few sessions, spaced out before it.
