@@ -614,7 +614,7 @@ function DustWordmark() {
  * follows it.
  */
 function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; linkError: string | null; onClose: () => void }) {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const { requestReset } = useAuth();
   // An expired reset link lands on the reset step, with the reason.
@@ -844,6 +844,24 @@ function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; l
             <button type="submit" className="wl-go" data-busy={busy || undefined} disabled={busy}>
               {stage === 'reset' ? (busy ? 'Sending' : 'Send the link') : stage === 'email' ? 'Continue' : busy ? 'Working' : mode === 'in' ? 'Sign in' : 'Create account'}
             </button>
+
+            {stage === 'email' && (
+              <button
+                type="button"
+                className="wl-go wl-google"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError(null);
+                  const result = await signInWithGoogle();
+                  // On success the page leaves (or, on desktop, the browser opens), so only a failure lands here.
+                  setBusy(false);
+                  if (result.error) setError(result.error);
+                }}
+              >
+                Continue with Google
+              </button>
+            )}
 
             {mode === 'in' && stage === 'password' && (
               <button type="button" className="wl-link wl-forgot" onClick={() => {

@@ -1017,6 +1017,13 @@
   transition: transform 2.5s cubic-bezier(0.1, 0.6, 0.2, 1);
 }
 
+.wl-google {
+  margin-top: 0.625rem;
+  background: transparent;
+  color: var(--text-hi);
+  box-shadow: inset 0 0 0 1px var(--text-low);
+}
+
 .wl-link {
   color: var(--text-hi);
   text-decoration: underline 1px var(--ink-500);
