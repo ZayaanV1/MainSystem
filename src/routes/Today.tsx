@@ -457,6 +457,9 @@ export function Today({
               sized={sized}
               assistOn={assistOn}
               menu={menuButton}
+              onOpenDay={onOpenDay}
+              onOpenCourse={onOpenCourse}
+              onChanged={() => void reload()}
             />
           </Suspense>
           {askingTime && (

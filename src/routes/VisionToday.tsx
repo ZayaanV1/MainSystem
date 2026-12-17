@@ -10,6 +10,8 @@ import { createGoal, goalProgress, loadGoals, updateGoal, type Goal } from '../l
 import { announce } from '../lib/announce';
 import { moveCapsule } from '../lib/motion';
 import { TickPills } from '../components/TickPills';
+import { SheetPresence } from '../components/Sheet';
+import { ExamSheet } from '../components/ExamSheet';
 
 /**
  * Today on Vision's desk: the dashboard (lib/vision.ts, Oct 2026).
@@ -18,7 +20,8 @@ import { TickPills } from '../components/TickPills';
  * than its sample numbers. Every number on it is something still to come;
  * nothing counts days already gone, so no card can turn into a score
  * (rule 3). Every action is the one the phone's Today already has: tick,
- * finish, open, start, step a goal. Nothing here writes anything new.
+ * finish, open, start, step a goal. An exam or presentation opens its own
+ * overlay (ExamSheet), as it does from the board's widgets.
  */
 
 const WINDOWS = [15, 30, 60, 120] as const;
@@ -39,13 +42,20 @@ export interface VisionTodayProps {
   assistOn: boolean;
   /** The ⋯ menu, as on the phone. */
   menu: ReactNode;
+  onOpenDay: (day: DayKey) => void;
+  onOpenCourse: (id: string) => void;
+  /** After the exam overlay adds prep sessions. */
+  onChanged: () => void;
 }
+
+const isExam = (e: PlannerEvent) => e.kind === 'exam' || e.kind === 'presentation';
 
 export function VisionToday(props: VisionTodayProps) {
   const { data, now, today } = props;
   const open = useMemo(() => (data?.assignments ?? []).filter((a) => a.status !== 'done'), [data]);
   const courses = data?.courses ?? [];
   const course = (id: string | null) => courses.find((c) => c.id === id);
+  const [exam, setExam] = useState<PlannerEvent | null>(null);
 
   return (
     <div className="v-dash">
@@ -53,14 +63,14 @@ export function VisionToday(props: VisionTodayProps) {
 
       <div className="v-stats">
         <NextDue open={open} now={now} course={course} onOpen={props.onOpen} />
-        <UpNext events={data?.events ?? null} now={now} today={today} course={course} />
+        <UpNext events={data?.events ?? null} now={now} today={today} course={course} onOpenExam={setExam} />
         <OpenWork open={open} now={now} loading={!data} />
         <Checklist {...props} />
       </div>
 
       <div className="v-mid">
         <WeekLoad open={open} today={today} sized={props.sized} loading={!data} />
-        <Timeline data={data} open={open} today={today} now={now} course={course} onOpen={props.onOpen} />
+        <Timeline data={data} open={open} today={today} now={now} course={course} onOpen={props.onOpen} onOpenExam={setExam} />
       </div>
 
       <div className="v-low">
@@ -68,6 +78,26 @@ export function VisionToday(props: VisionTodayProps) {
         <ChecklistCard {...props} />
         <GoalCard userId={props.userId} today={today} />
       </div>
+
+      <SheetPresence>
+        {exam && (
+          <ExamSheet
+            exam={exam}
+            course={course(exam.course_id)}
+            userId={props.userId}
+            onClose={() => setExam(null)}
+            onOpenCourse={(id) => {
+              setExam(null);
+              props.onOpenCourse(id);
+            }}
+            onOpenDay={(day) => {
+              setExam(null);
+              props.onOpenDay(day);
+            }}
+            onChanged={props.onChanged}
+          />
+        )}
+      </SheetPresence>
     </div>
   );
 }
@@ -317,11 +347,13 @@ function UpNext({
   events,
   now,
   course,
+  onOpenExam,
 }: {
   events: PlannerEvent[] | null;
   now: Date;
   today: DayKey;
   course: (id: string | null) => Course | undefined;
+  onOpenExam: (e: PlannerEvent) => void;
 }) {
   const e = events ? upcoming(events, now) : null;
   if (!e) return <Stat label="Up next" value={events ? 'Free' : '—'} />;
@@ -332,7 +364,7 @@ function UpNext({
   // How far through it you are: the one mini that only ever looks ahead.
   const share = under && end ? (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()) : 0;
   return (
-    <Stat label={under ? 'On now · left' : 'Up next · starts in'} value={c.value} unit={c.unit}>
+    <Stat label={under ? 'On now · left' : 'Up next · starts in'} value={c.value} unit={c.unit} onClick={isExam(e) ? () => onOpenExam(e) : undefined}>
       <p className="v-line">
         <CourseDot course={course(e.course_id)} />
         {e.title}
@@ -450,7 +482,7 @@ function WeekLoad({
 
 /* ------------------------------------------------------------- timeline -- */
 
-type Slot = { key: string; at: Date | null; title: string; sub: string; course?: Course; work?: Assignment };
+type Slot = { key: string; at: Date | null; title: string; sub: string; course?: Course; work?: Assignment; exam?: PlannerEvent };
 
 function Timeline({
   data,
@@ -459,6 +491,7 @@ function Timeline({
   now,
   course,
   onOpen,
+  onOpenExam,
 }: {
   data: TodayData | null;
   open: Assignment[];
@@ -466,6 +499,7 @@ function Timeline({
   now: Date;
   course: (id: string | null) => Course | undefined;
   onOpen: (a: Assignment) => void;
+  onOpenExam: (e: PlannerEvent) => void;
 }) {
   const slots: Slot[] = [
     ...(data?.events ?? [])
@@ -476,6 +510,7 @@ function Timeline({
         title: e.title,
         sub: e.all_day ? 'All day' : formatTimeRange(new Date(e.starts_at), e.ends_at ? new Date(e.ends_at) : null),
         course: course(e.course_id),
+        exam: isExam(e) ? e : undefined,
       })),
     ...open
       .filter((a) => a.due_at && localDayKey(new Date(a.due_at)) === today)
@@ -520,6 +555,10 @@ function Timeline({
             <li key={s.key} style={{ ['--j' as string]: j }}>
               {s.work ? (
                 <button type="button" className="v-slot-row" onClick={() => onOpen(s.work!)}>
+                  {row}
+                </button>
+              ) : s.exam ? (
+                <button type="button" className="v-slot-row" onClick={() => onOpenExam(s.exam!)}>
                   {row}
                 </button>
               ) : (
