@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
+  accountTotal,
   caps,
   globalCaps,
   meterFor,
   release,
   reserve,
   standDownMessage,
+  TOTAL_KINDS,
 } from '../../supabase/functions/_shared/budget';
 
 /**
@@ -74,6 +76,39 @@ describe('reserve', () => {
   });
 });
 
+describe('the account total (0061)', () => {
+  it('asks for the total across the kinds that write text', async () => {
+    const seen: Record<string, unknown>[] = [];
+    const db = {
+      rpc: async (_name: string, args: Record<string, unknown>) => {
+        seen.push(args);
+        return { data: 1, error: null };
+      },
+    };
+    await reserve(db, 'u', 'chat', 'd', false);
+    expect(seen[0]).toMatchObject({ p_account_limit: accountTotal(), p_account_kinds: TOTAL_KINDS });
+  });
+
+  it('treats a spent total as this account\'s own limit', async () => {
+    const db = { rpc: async () => ({ data: -3, error: null }) };
+    expect(await reserve(db, 'u', 'lesson', 'd', false)).toMatchObject({ allowed: false, denied: 'account', held: false });
+  });
+
+  it('still holds the per-kind limit on a database without the total', async () => {
+    const seen: Record<string, unknown>[] = [];
+    const db = {
+      rpc: async (_name: string, args: Record<string, unknown>) => {
+        seen.push(args);
+        if ('p_account_limit' in args) return { data: null, error: { message: 'no such function' } };
+        return { data: -1, error: null };
+      },
+    };
+    expect(await reserve(db, 'u', 'chat', 'd', false)).toMatchObject({ allowed: false, denied: 'account' });
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).not.toHaveProperty('p_account_limit');
+  });
+});
+
 describe('release', () => {
   it('gives back a slot that was held, and only that', async () => {
     const f = fakeDb(2);
@@ -104,6 +139,15 @@ describe('the numbers', () => {
       expect(per[k]).toBeGreaterThan(0);
       expect(shared[k]).toBe(per[k] * 25);
     }
+  });
+
+  it('keeps the account total under what the per-kind limits add up to', () => {
+    const per = caps();
+    const sum = TOTAL_KINDS.reduce((n, k) => n + per[k], 0);
+    expect(accountTotal()).toBeGreaterThanOrEqual(per.chat);
+    expect(accountTotal()).toBeLessThan(sum);
+    expect(TOTAL_KINDS).not.toContain('embed');
+    expect(TOTAL_KINDS).not.toContain('feed');
   });
 
   it('says which wall was hit and points at the way out for the shared one', () => {

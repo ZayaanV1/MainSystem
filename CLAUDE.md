@@ -1801,6 +1801,9 @@ findings, all acted on except two that were deliberately left. In order:
   never counted, are metered (`EMBED_CALLS_PER_DAY`, default 150), and so are
   calendar address lookups (`FEED_FETCHES_PER_DAY`, default 30), since those make
   the platform fetch a public URL on someone's behalf.
+  On 17 Dec 2026 (migration 0061) each account also got one daily total across
+  the kinds that write text (`ACCOUNT_AI_CALLS_PER_DAY`, default 60), since the
+  per-kind limits alone added up to about a hundred model calls a day.
 - **The service worker's cache name was the length of its file list**, which a
   redeploy leaves unchanged when every hashed name keeps its eight characters,
   so old bundles were never deleted (about 1.6 MB a deploy). It is now a hash of

@@ -1522,11 +1522,48 @@ describe('the AI budget reserves a slot in one step (0045)', () => {
 
   it('is not callable by a signed-in user or by anyone signed out', async () => {
     const r = await db.query<{ a: boolean; b: boolean; c: boolean }>(
-      `select has_function_privilege('authenticated', 'public.reserve_ai_use(uuid, text, text, integer, integer)', 'execute') as a,
-              has_function_privilege('anon', 'public.reserve_ai_use(uuid, text, text, integer, integer)', 'execute') as b,
+      `select has_function_privilege('authenticated', 'public.reserve_ai_use(uuid, text, text, integer, integer, integer, text[])', 'execute') as a,
+              has_function_privilege('anon', 'public.reserve_ai_use(uuid, text, text, integer, integer, integer, text[])', 'execute') as b,
               has_function_privilege('authenticated', 'public.release_ai_use(uuid, text, text)', 'execute') as c`,
     );
     expect(r.rows[0]).toEqual({ a: false, b: false, c: false });
+  });
+});
+
+describe('an account has one daily total across kinds (0061)', () => {
+  const U = '77777777-7777-7777-7777-000000000003';
+  const OTHER = '77777777-7777-7777-7777-000000000004';
+  const day = '2026-12-17';
+  const KINDS = ['chat', 'summary', 'lesson'];
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${U}', 'total@example.com'), ('${OTHER}', 'total2@example.com')`);
+  });
+
+  const reserve = async (u: string, kind: string, total: number | null) =>
+    (
+      await db.query<{ n: number }>(
+        `select public.reserve_ai_use($1, $2, $3, 10, null, $4::integer, array[${KINDS.map((k) => `'${k}'`).join(', ')}]) as n`,
+        [u, day, kind, total],
+      )
+    ).rows[0].n;
+
+  it('stops at the total even when each kind is under its own limit', async () => {
+    const got = [await reserve(U, 'chat', 4), await reserve(U, 'summary', 4), await reserve(U, 'lesson', 4), await reserve(U, 'chat', 4)];
+    expect(got).toEqual([1, 1, 1, 2]);
+    // Four calls of three kinds have spent a total of four: the next is -3, not -1.
+    expect(await reserve(U, 'summary', 4)).toBe(-3);
+    const stored = await db.query<{ n: number }>(`select sum(count)::int as n from public.ai_usage where user_id = '${U}' and local_day = '${day}'`);
+    expect(stored.rows[0].n).toBe(4);
+  });
+
+  it('leaves kinds outside the total alone, and other accounts too', async () => {
+    expect(await reserve(U, 'embed', 4)).toBe(1);
+    expect(await reserve(OTHER, 'chat', 4)).toBe(1);
+  });
+
+  it('works as before when no total is given', async () => {
+    expect(await reserve(U, 'chat', null)).toBe(3);
   });
 });
 
