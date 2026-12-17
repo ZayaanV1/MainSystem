@@ -2434,6 +2434,33 @@ Deliberately not built: the prototype's Heavy and Light ink switch, and load
 dots on Schedule's week strip, which keeps its bars (neutral for every day
 but today, as everywhere).
 
+
+### Knott standout features — 17 Dec 2026 (branch `knott-standout-features`, not merged)
+
+The first three recommendations of the competitor comparison, on a branch for
+the owner's yes. No migrations.
+- **Text in work, get it planned.** Abood's add_work takes `steps` (up to 8,
+  each 5 to 240 min) saved as subtasks; with no estimate of their own the sum
+  of fully sized steps becomes the estimate. After a turn that added or
+  changed work, the reply gains one line per piece saying when study time is
+  booked ("Booked for “X”: Mon, Dec 14, 2:00 – 3:00 p.m.; …"), what is missing
+  ("no estimate, so no study time is booked") or what does not fit before it is
+  due (`_shared/booking.ts`). The times come from `planned_blocks`, never from
+  the model.
+- **Exam prep that grows toward the exam** (`_shared/examPrep.ts`). Sessions at
+  10, 7, 4, 2 and 1 days out, longer as the exam nears and scaled by its
+  weight; each is work due when the exam starts with `start_after` its own day,
+  so Autoplan books it then and books a missed one again before the exam. The
+  practice exam runs the exam's length and is pinned at the exam's own time of
+  day when that slot, with a ten-minute buffer, is clear. Abood and the
+  connector get `plan_exam_prep`.
+- **Courses and deadlines from the calendars** (`lib/courseImport.ts`,
+  Settings > Calendars, "Add courses and deadlines from these"). Upcoming
+  subscribed-calendar events name courses by code; codes the planner does not
+  know (archived ones count as known) become courses, and untracked deadlines
+  become work filed under them, all from one list to untick. Each calendar is
+  then synced once so its classes pick up the new courses.
+
 ## Phase 0 — done, verified 17 Aug 2026
 
 The gate is met. A scheduled server job delivered a real notification to the phone. Verified in production, not inferred:
