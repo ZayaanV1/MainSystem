@@ -4195,6 +4195,9 @@ label.cell:active {
   text-transform: none;
 }
 :is(:root[data-look='dots'], .look-dots) .btn-primary:not(.theme-mini:not(.look-dots) *) {
+  /* The label pairs with the fill drawn here, not with a scheme's own
+     --button (Velvet's cream was 1.38:1 on peach). */
+  color: var(--on-accent);
   background: var(--accent);
   box-shadow: none;
 }
@@ -4240,6 +4243,11 @@ label.cell:active {
 :is(:root[data-look='dots'], .look-dots) .style-opt-lit:not(.theme-mini:not(.look-dots) *) {
   background: var(--ink-500);
   box-shadow: none;
+}
+/* The chosen option sits on a grey capsule here, not the accent one, so its
+   label takes the text colour rather than --on-accent. */
+:is(:root[data-look='dots'], .look-dots) .style-opt[aria-checked='true']:not(.theme-mini:not(.look-dots) *) {
+  color: var(--text-hi);
 }
 :is(:root[data-look='dots'], .look-dots) .nav-capsule > button:not(.theme-mini:not(.look-dots) *) {
   font-family: var(--font-sans);
