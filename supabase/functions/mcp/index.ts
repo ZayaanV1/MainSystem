@@ -21,6 +21,7 @@ import { handleRpc } from '../_shared/mcp.ts';
 import { connectorInstructions, type ConnectorCtx } from '../_shared/connector.ts';
 import { ALL_TOOLS } from '../_shared/tools.ts';
 import { SHARE_ABOOD_TOOLS } from '../_shared/shareAbood.ts';
+import { tokenClaims } from '../_shared/apptoken.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '';
@@ -37,16 +38,6 @@ const unauthorised = (detail?: string) =>
   json({ error: 'unauthorized', ...(detail ? { error_description: detail } : {}) }, 401, {
     'WWW-Authenticate': `Bearer resource_metadata="${METADATA_URL}"${detail ? `, error="invalid_token", error_description="${detail}"` : ''}`,
   });
-
-/** The access token's claims. Read only after getUser has verified the token. */
-function claims(token: string): Record<string, unknown> {
-  try {
-    const part = token.split('.')[1] ?? '';
-    return JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')));
-  } catch {
-    return {};
-  }
-}
 
 Deno.serve(async (req) => {
   const path = new URL(req.url).pathname;
@@ -80,7 +71,7 @@ Deno.serve(async (req) => {
 
   // Only tokens issued to a connected app: the planner's own session tokens
   // have no client_id, and nothing here should accept one copied out of a browser.
-  const clientId = claims(token).client_id;
+  const clientId = tokenClaims(token).client_id;
   if (typeof clientId !== 'string' || !clientId) return unauthorised('Connect through the app sign-in, not a copied session.');
 
   const length = Number(req.headers.get('content-length') ?? '0');

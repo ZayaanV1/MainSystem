@@ -39,6 +39,7 @@ import { looksLikeDeadline, untrackedDeadlines } from '../_shared/deadline.ts';
 import { meterFor, release, reserve, standDownMessage, type AiKind, type Reservation } from '../_shared/budget.ts';
 import { groqProvider } from '../_shared/llm/groq.ts';
 import { withFallback } from '../_shared/llm/chain.ts';
+import { isConnectedAppToken } from '../_shared/apptoken.ts';
 
 const env = (k: string): string => Deno.env.get(k) ?? '';
 
@@ -237,6 +238,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     authHeader.replace('Bearer ', ''),
   );
   if (userError || !userData?.user) return json({ error: 'not authorised' }, 401);
+  // A connected app's token would let it talk to Abood as the account:
+  // memory, the conversation and Gmail. Those apps use functions/mcp only.
+  if (isConnectedAppToken(authHeader.replace('Bearer ', ''))) return json({ error: 'not authorised' }, 403);
 
   const read = await readBody(
     req,

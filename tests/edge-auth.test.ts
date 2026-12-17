@@ -10,9 +10,11 @@ import { readFileSync, readdirSync } from 'node:fs';
  */
 describe('every edge function authenticates its own callers', () => {
   const GATES: Record<string, RegExp> = {
-    assist: /auth\.getUser\(/,
-    dispatch: /sameSecret\(presented, CRON_SECRET\)[\s\S]*auth\.getUser\(/,
-    feeds: /sameSecret\(presented, CRON_SECRET\)[\s\S]*auth\.getUser\(/,
+    // A connected app's token (it carries client_id) passes getUser too, so
+    // each function that takes the app's session refuses one after it.
+    assist: /auth\.getUser\([\s\S]*isConnectedAppToken\(/,
+    dispatch: /sameSecret\(presented, CRON_SECRET\)[\s\S]*auth\.getUser\([\s\S]*isConnectedAppToken\(/,
+    feeds: /sameSecret\(presented, CRON_SECRET\)[\s\S]*auth\.getUser\([\s\S]*isConnectedAppToken\(/,
     checkin: /sameSecret\([^)]*x-cron-secret/,
     telegram: /sameSecret\([^)]*x-telegram-bot-api-secret-token/,
     imessage: /bridgeOwner\(/,
@@ -22,9 +24,10 @@ describe('every edge function authenticates its own callers', () => {
     // AI apps: the account's own OAuth token, verified, and only one issued to
     // a connected app (it must carry client_id).
     mcp: /auth\.getUser\(token\)[\s\S]*client_id/,
-    // The app's calls carry a JWT; Google's consent redirect carries none, so
-    // it is accepted only with a state this server signed for that user.
-    gmail: /sameSecret\(mac, await sign\([\s\S]*auth\.getUser\(/,
+    // The app's calls carry a JWT; Google's consent redirect carries none and
+    // stores nothing: the code is finished from the signed-in app, and only
+    // when the signed state names that same account.
+    gmail: /sameSecret\(mac, await sign\([\s\S]*userId !== sessionUser[\s\S]*auth\.getUser\([\s\S]*isConnectedAppToken\(/,
     // A Shortcut has no login: the account's share key, compared by its
     // SHA-256 against the stored hash, before anything is written.
     share: /share_token_hash[\s\S]*if \(!owner\) return denied\(\)[\s\S]*from\('inbox_items'\)/,
