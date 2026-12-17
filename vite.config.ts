@@ -123,8 +123,8 @@ export default defineConfig({
       devOptions: { enabled: false },
 
       manifest: {
-        name: 'Knot',
-        short_name: 'Knot',
+        name: 'Knott',
+        short_name: 'Knott',
         description: 'Personal planner',
         lang: 'en-CA',
 

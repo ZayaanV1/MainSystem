@@ -195,7 +195,7 @@ function Sidebar<T extends string>({
         <div className="v-sb-head">
           <img src="/favicon.svg" alt="" className="v-sb-mark" />
           <span className="v-in v-sb-name">
-            <span>Knot</span>
+            <span>Knott</span>
           </span>
         </div>
 

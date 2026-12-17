@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/icons/icon-512.png" alt="Knot icon" width="112" height="112" />
+<img src="public/icons/icon-512.png" alt="Knott icon" width="112" height="112" />
 
-# Knot
+# Knott
 
 **A student planner that answers "what do I do right now" the moment it opens.**
 
@@ -31,7 +31,7 @@ app, built so that it stays easy to open on a bad week.
 ## Why it exists
 
 A technically correct planner that feels like a chore is a failed planner, and
-the failure is silent: one day it stops getting opened. Knot is built
+the failure is silent: one day it stops getting opened. Knott is built
 against that failure. The common actions (capture a thought, tick something
 off, see what is next) never gain a required step, and the deeper tools sit
 one tap away for whoever wants them.

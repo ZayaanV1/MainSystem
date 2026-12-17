@@ -28,7 +28,7 @@ function inkGround() {
  */
 const config = {
   appId: 'com.zayaanvastani.planner',
-  appName: 'Knot',
+  appName: 'Knott',
   webDir: 'dist',
   ios: {
     contentInset: 'never',

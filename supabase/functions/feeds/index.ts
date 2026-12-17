@@ -141,7 +141,7 @@ async function fetchFeed(
 
     const headers: Record<string, string> = {
       accept: 'text/calendar, text/plain;q=0.9, */*;q=0.1',
-      'user-agent': 'Knot calendar sync',
+      'user-agent': 'Knott calendar sync',
     };
     // Conditional headers only on the first request. They describe the
     // original URL's last response, not whatever a redirect lands on.

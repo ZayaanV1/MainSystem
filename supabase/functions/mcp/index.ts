@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
         resource: RESOURCE,
         authorization_servers: [`${SUPABASE_URL}/auth/v1`],
         bearer_methods_supported: ['header'],
-        resource_name: 'Knot',
+        resource_name: 'Knott',
       },
       200,
       { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' },
