@@ -1,13 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Button } from './Button';
-import { SectionHead } from './SectionHead';
+import '../styles/exam.css';
 import { Sheet } from './Sheet';
 import { durationLabel } from '../lib/blocks';
 import { prepSessions } from '../lib/examPrep';
 import { flush } from '../lib/outbox';
 import { addAssignment, assignmentDueAt, courseVar, setEventTopics, type Assignment, type Course, type PlannerEvent } from '../lib/planner';
 import { supabase } from '../lib/supabase';
-import { daysBetween, formatDay, formatTimeRange, localDayKey, todayKey, type DayKey } from '../lib/time';
+import { daysBetween, formatDay, formatTime, formatTimeRange, localDayKey, todayKey, type DayKey } from '../lib/time';
+
 
 /**
  * One exam (or presentation), wherever it was tapped: a widget on Today or
@@ -55,13 +55,18 @@ async function loadDetails(exam: Exam): Promise<Details | null> {
 
 const KIND: Record<string, string> = { exam: 'Exam', presentation: 'Presentation', lab: 'Lab', class: 'Class', other: 'Event' };
 
-function untilLabel(day: DayKey, today: DayKey): string {
-  const n = daysBetween(today, day);
-  if (n === 0) return 'Today';
-  if (n === 1) return 'Tomorrow';
-  if (n > 1) return `In ${n} days`;
-  return 'Finished';
+/** The countdown's figure and what it counts: days out, then the clock on the day. */
+function countdown(start: Date, end: Date | null, now: Date, days: number): { n: string; unit: string } {
+  if (days > 1) return { n: String(days), unit: 'days to go' };
+  if (days === 1) return { n: '1', unit: 'day to go' };
+  if (days < 0) return { n: 'Over', unit: '' };
+  const mins = Math.round((start.getTime() - now.getTime()) / 60_000);
+  if (mins > 0) return { n: `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`, unit: 'until it starts' };
+  if (end && end > now) return { n: 'Now', unit: `until ${formatTime(end)}` };
+  return { n: 'Over', unit: '' };
 }
+
+const two = (n: number) => String(n).padStart(2, '0');
 
 export function ExamSheet({
   exam,
@@ -145,176 +150,231 @@ export function ExamSheet({
     onChanged?.();
   }
 
+
   const v = courseVar(course?.colour_index);
   const sessions = d?.sessions ?? [];
   const done = sessions.filter((s) => s.status === 'done');
-  const minutes = (list: Assignment[]) => list.reduce((n, s) => n + (s.effort_minutes ?? 0), 0);
+  const daysOut = daysBetween(today, examDay);
+  const c = countdown(start, exam.ends_at ? new Date(exam.ends_at) : null, new Date(), daysOut);
+  const courseName = course?.code || course?.name;
+  const tMinus = (day: DayKey) => `T−${daysBetween(day, examDay)}`;
+  const examStop = (
+    <li className="xs-stop" data-exam="">
+      <span className="xs-t">T−0</span>
+      <span aria-hidden className="xs-dot" />
+      <span>
+        <span className="block type-caption text-text-low">{formatDay(examDay)}</span>
+        <span className="xs-what">The exam</span>
+      </span>
+    </li>
+  );
 
   return (
     <Sheet open dock title={exam.title} onClose={onClose}>
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <span className="flex items-center gap-2 type-caption text-text-mid">
+      <div className="xs">
+        <div className="flex flex-col gap-3">
+          <span className="flex items-center gap-2 xs-label">
             {v && <span aria-hidden data-block className="chip-dot" style={{ '--b': `var(${v}-rgb)` } as CSSProperties} />}
-            {[course?.code || course?.name, KIND[exam.kind] ?? 'Event'].filter(Boolean).join(' · ')}
+            {[courseName, KIND[exam.kind] ?? 'Event'].filter(Boolean).join(' · ')}
           </span>
-          <span className="type-h2 text-text-hi">{untilLabel(examDay, today)}</span>
-          <span className="type-body text-text-mid">
-            {formatDay(examDay)}
-            {exam.all_day ? ', all day' : `, ${formatTimeRange(start, exam.ends_at ? new Date(exam.ends_at) : null)}`}
-            {exam.location ? ` · ${exam.location}` : ''}
-          </span>
+          <p className="xs-count">
+            <b>{c.n}</b>
+            {c.unit && <span>{c.unit}</span>}
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {!full && (
-            <Button variant="primary" onClick={() => setFull(true)}>
-              Full details
-            </Button>
-          )}
-          {course && onOpenCourse && <Button onClick={() => onOpenCourse(course.id)}>Open course</Button>}
-          {onOpenDay && <Button variant="quiet" onClick={() => onOpenDay(examDay)}>Open day</Button>}
+        <div className="xs-docket">
+          <div>
+            <span className="xs-label">Day</span>
+            <strong>{formatDay(examDay)}</strong>
+          </div>
+          <div>
+            <span className="xs-label">Time</span>
+            <strong>{exam.all_day ? 'All day' : formatTimeRange(start, exam.ends_at ? new Date(exam.ends_at) : null)}</strong>
+          </div>
+          <div>
+            <span className="xs-label">Room</span>
+            <strong>{exam.location || '—'}</strong>
+          </div>
         </div>
+
+        {(onOpenCourse || onOpenDay) && (
+          <div className="xs-links">
+            {course && onOpenCourse && (
+              <button type="button" className="xs-link" onClick={() => onOpenCourse(course.id)}>
+                Open {courseName}
+              </button>
+            )}
+            {onOpenDay && (
+              <button type="button" className="xs-link" onClick={() => onOpenDay(examDay)}>
+                Open the day
+              </button>
+            )}
+          </div>
+        )}
+
+        {!full && (
+          <button type="button" className="xs-rule-btn" onClick={() => setFull(true)}>
+            Topics, study plan and breakdown <i aria-hidden>↓</i>
+          </button>
+        )}
 
         {full && details === null && <p className="type-note text-text-low">Loading the details.</p>}
         {full && details === 'failed' && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <p className="type-body text-text-mid">The details did not load. Check the connection and try again.</p>
-            <Button onClick={() => setReload((n) => n + 1)}>Try again</Button>
+            <button type="button" className="xs-rule-btn" onClick={() => setReload((n) => n + 1)}>
+              Try again <i aria-hidden>↻</i>
+            </button>
           </div>
         )}
 
         {full && d && (
           <>
-            <section>
-              <SectionHead title="Topics covered" count={topics.length || null} />
-              {topics.length > 0 && (
-                <div className="mat mb-3 flex flex-col">
-                  {topics.map((t) => (
-                    <div key={t} className="mat-row prep-row">
-                      <span className="min-w-0 flex-1 type-label text-text-hi">{t}</span>
-                      <Button variant="quiet" size="sm" aria-label={`Remove ${t}`} onClick={() => saveTopics(topics.filter((x) => x !== t))}>
-                        Remove
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  addTopic();
-                }}
-              >
-                <input
-                  className="well type-body min-w-0 flex-1"
-                  value={draft}
-                  placeholder={topics.length ? 'Another topic' : 'A topic, or several separated by commas'}
-                  aria-label="Add a topic"
-                  onChange={(e) => setDraft(e.target.value)}
-                />
-                <Button type="submit" disabled={!draft.trim()}>
-                  Add
-                </Button>
-              </form>
+            <section className="flex flex-col gap-2">
+              <h3 className="xs-label">Topics covered</h3>
+              <ol className="xs-topics">
+                {topics.map((t, i) => (
+                  <li key={t}>
+                    <span>{two(i + 1)}</span>
+                    <span className="type-body text-text-hi">{t}</span>
+                    <button type="button" className="xs-x" aria-label={`Remove ${t}`} onClick={() => saveTopics(topics.filter((x) => x !== t))}>
+                      ×
+                    </button>
+                  </li>
+                ))}
+                <li>
+                  <span>{two(topics.length + 1)}</span>
+                  <form
+                    className="contents"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addTopic();
+                    }}
+                  >
+                    <input
+                      className="type-body"
+                      value={draft}
+                      placeholder={topics.length ? 'Another topic' : 'Add a topic, or several with commas'}
+                      aria-label="Add a topic"
+                      onChange={(e) => setDraft(e.target.value)}
+                    />
+                    {draft.trim() ? (
+                      <button type="submit" className="xs-link px-3">
+                        Add
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                  </form>
+                </li>
+              </ol>
             </section>
 
-            <section>
-              <SectionHead title="Study plan" count={sessions.length || null} />
+            <section className="flex flex-col gap-2">
+              <h3 className="xs-label">Study plan</h3>
               {sessions.length > 0 ? (
-                <div className="mat flex flex-col">
-                  {sessions.map((s) => (
-                    <div key={s.id} className="mat-row prep-row" data-dropped={s.status === 'done' || undefined}>
-                      <span className="min-w-0 flex-1">
-                        <span className="block type-caption text-text-low">
-                          {s.due_at ? formatDay(localDayKey(new Date(s.due_at))) : 'No date'}
-                          {s.effort_minutes ? ` · ${durationLabel(s.effort_minutes)}` : ''}
-                          {s.status === 'done' ? ' · Done' : ''}
+                <ol className="xs-axis">
+                  {sessions.map((s) => {
+                    const day = s.due_at ? localDayKey(new Date(s.due_at)) : null;
+                    const isDone = s.status === 'done';
+                    return (
+                      <li key={s.id} className="xs-stop" data-done={isDone || undefined}>
+                        <span className="xs-t">{day ? tMinus(day) : '—'}</span>
+                        <span aria-hidden className="xs-dot" data-done={isDone || undefined} data-on="" />
+                        <span>
+                          <span className="block type-caption text-text-low">
+                            {day ? formatDay(day) : 'No date'}
+                            {s.effort_minutes ? ` · ${durationLabel(s.effort_minutes)}` : ''}
+                            {isDone ? ' · Done' : ''}
+                          </span>
+                          <span className="xs-what">{s.title.slice(exam.title.length + 2)}</span>
                         </span>
-                        <span className="block type-label text-text-hi">{s.title.slice(exam.title.length + 2)}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                      </li>
+                    );
+                  })}
+                  {examStop}
+                </ol>
               ) : rows.length === 0 ? (
                 <p className="type-body text-text-mid">There is no day left before it to plan for.</p>
               ) : (
-                <div className="flex flex-col gap-3">
+                <>
                   <p className="type-note text-text-mid">
-                    {rows.length} {rows.length === 1 ? 'session' : 'sessions'} before {formatDay(examDay)}, spaced out rather than all at the end
-                    {topics.length ? ', with the topics shared between them' : ''}. Change any of them; nothing is added until you say.
+                    Spaced out rather than all at the end{topics.length ? ', with your topics shared between the sessions' : ''}. Tap a dot to drop a session, or
+                    rewrite one. Nothing is added until you say.
                   </p>
-                  <div className="mat flex flex-col">
+                  <ol className="xs-axis">
                     {rows.map((r, i) => (
-                      <div key={r.day} className="mat-row prep-row" data-dropped={!r.keep || undefined}>
-                        <input
-                          type="checkbox"
-                          className="settings-switch"
-                          checked={r.keep}
+                      <li key={r.day} className="xs-stop" data-dropped={!r.keep || undefined}>
+                        <span className="xs-t">{tMinus(r.day)}</span>
+                        <button
+                          type="button"
+                          className="xs-dot"
+                          aria-pressed={r.keep}
                           aria-label={`Keep the session on ${formatDay(r.day)}`}
-                          onChange={(e) => setPlan(rows.map((x, n) => (n === i ? { ...x, keep: e.target.checked } : x)))}
+                          onClick={() => setPlan(rows.map((x, n) => (n === i ? { ...x, keep: !x.keep } : x)))}
                         />
-                        <span className="min-w-0 flex-1">
+                        <span>
                           <span className="block type-caption text-text-low">
                             {formatDay(r.day)} · {durationLabel(r.effort_minutes)}
                           </span>
                           <input
-                            className="prep-title type-label"
-                            value={r.title}
+                            className="xs-what type-body"
+                            value={r.title.startsWith(`${exam.title}: `) ? r.title.slice(exam.title.length + 2) : r.title}
                             aria-label={`What to do on ${formatDay(r.day)}`}
-                            onChange={(e) => setPlan(rows.map((x, n) => (n === i ? { ...x, title: e.target.value } : x)))}
+                            onChange={(e) => setPlan(rows.map((x, n) => (n === i ? { ...x, title: `${exam.title}: ${e.target.value}` } : x)))}
                           />
                         </span>
-                      </div>
+                      </li>
                     ))}
-                  </div>
-                  <div className="flex flex-wrap gap-3">
-                    <Button variant="primary" disabled={busy || kept.length === 0} onClick={() => void addPlan()}>
-                      {busy ? 'Adding' : kept.length ? `Add ${kept.length} ${kept.length === 1 ? 'session' : 'sessions'}` : 'Nothing kept'}
-                    </Button>
-                    {plan && (
-                      <Button variant="quiet" onClick={() => setPlan(null)}>
-                        Start over
-                      </Button>
-                    )}
-                  </div>
-                </div>
+                    {examStop}
+                  </ol>
+                  <button type="button" className="xs-rule-btn" disabled={busy || kept.length === 0} onClick={() => void addPlan()}>
+                    {busy ? 'Adding' : kept.length ? `Add ${kept.length} ${kept.length === 1 ? 'session' : 'sessions'} to the plan` : 'Every session is dropped'}
+                    <i aria-hidden>→</i>
+                  </button>
+                </>
               )}
             </section>
 
-            <section>
-              <SectionHead title="Breakdown" />
-              <dl className="mat flex flex-col">
-                <div className="mat-row prep-row">
-                  <dt className="flex-1 type-label text-text-mid">Worth</dt>
-                  <dd className="type-label text-text-hi tabular-nums">
-                    {d.weight != null ? `${d.weight}% of ${course?.code || course?.name || 'the course'}` : 'No weight set'}
-                  </dd>
+            <section className="flex flex-col gap-4">
+              <h3 className="xs-label">Breakdown</h3>
+              <div className="xs-gauges">
+                <div className="xs-gauge">
+                  <b>
+                    {d.weight != null ? d.weight : '—'}
+                    {d.weight != null && <small>%</small>}
+                  </b>
+                  <div className="xs-share" aria-hidden>
+                    <i style={{ width: `${Math.min(100, d.weight ?? 0)}%` }} />
+                  </div>
+                  <span className="xs-label">{d.weight != null ? `Of ${courseName ?? 'the course'}` : 'No weight set'}</span>
                 </div>
                 {d.grade != null && (
-                  <div className="mat-row prep-row">
-                    <dt className="flex-1 type-label text-text-mid">Your mark</dt>
-                    <dd className="type-label text-text-hi tabular-nums">{d.grade}%</dd>
+                  <div className="xs-gauge">
+                    <b>
+                      {d.grade}
+                      <small>%</small>
+                    </b>
+                    <div className="xs-share" aria-hidden>
+                      <i style={{ width: `${Math.min(100, d.grade)}%` }} />
+                    </div>
+                    <span className="xs-label">Your mark</span>
                   </div>
                 )}
-                <div className="mat-row prep-row">
-                  <dt className="flex-1 type-label text-text-mid">Prep sessions</dt>
-                  <dd className="type-label text-text-hi tabular-nums">{sessions.length ? `${done.length} of ${sessions.length} done` : 'None added'}</dd>
-                </div>
-                {sessions.length > 0 && (
-                  <div className="mat-row prep-row">
-                    <dt className="flex-1 type-label text-text-mid">Prep time</dt>
-                    <dd className="type-label text-text-hi tabular-nums">
-                      {durationLabel(minutes(done))} of {durationLabel(minutes(sessions))}
-                    </dd>
+                <div className="xs-gauge">
+                  <b>
+                    {sessions.length ? done.length : '—'}
+                    {sessions.length > 0 && <small>/{sessions.length}</small>}
+                  </b>
+                  <div className="xs-bar" aria-hidden>
+                    {(sessions.length ? sessions : [null]).map((s, i) => (
+                      <i key={s?.id ?? i} data-on={s?.status === 'done' || undefined} />
+                    ))}
                   </div>
-                )}
-                <div className="mat-row prep-row">
-                  <dt className="flex-1 type-label text-text-mid">Topics</dt>
-                  <dd className="type-label text-text-hi tabular-nums">{topics.length || 'None listed'}</dd>
+                  <span className="xs-label">{sessions.length ? 'Prep sessions done' : 'No prep sessions yet'}</span>
                 </div>
-              </dl>
+              </div>
             </section>
           </>
         )}
