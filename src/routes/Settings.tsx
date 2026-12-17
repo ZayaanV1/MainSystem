@@ -46,7 +46,7 @@ import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type S
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/auth';
 import { exportCsv, exportJson } from '../lib/export';
-import { connectGmail, disconnectGmail, gmailStatus, type GmailStatus } from '../lib/gmail';
+import { connectGmail, consentInFragment, disconnectGmail, finishGmail, gmailStatus, type GmailStatus } from '../lib/gmail';
 import { fetchDeliveryLog, type DeliveryRow } from '../lib/health';
 import { pushStatus, subscribeToPush, type PushStatus } from '../lib/notifications';
 import { subscribeSw, type SwState } from '../lib/sw';
@@ -1300,7 +1300,9 @@ function TextAbood({ userId }: { userId: string }) {
 /**
  * Read-only Gmail for Abood, so "check my email for the confirmation" works.
  * Connecting leaves the app for Google's consent screen and comes back here
- * with ?gmail=<result>, which is announced once and taken off the address.
+ * either with ?gmail=<result> (it did not work), or with the consent in the
+ * fragment, which this page finishes with the signed-in session (see
+ * functions/_shared/gmailLink.ts). Either is taken off the address at once.
  */
 const GMAIL_RESULT: Record<string, string> = {
   connected: 'Gmail connected. Abood can search it now.',
@@ -1323,12 +1325,26 @@ function GmailAccess() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const result = params.get('gmail');
+    const consent = consentInFragment(window.location.hash);
+    if (result || consent) {
+      params.delete('gmail');
+      const rest = params.toString();
+      // The code is a credential: off the address and out of history before anything else.
+      window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
+    }
     if (result) {
       if (result === 'connected') announce(GMAIL_RESULT.connected);
       else setProblem(GMAIL_RESULT[result] ?? GMAIL_RESULT.failed);
-      params.delete('gmail');
-      const rest = params.toString();
-      window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
+    }
+    if (consent) {
+      setBusy(true);
+      void finishGmail(consent.code, consent.state).then((reason) => {
+        setBusy(false);
+        if (reason) setProblem(reason);
+        else announce(GMAIL_RESULT.connected);
+        void load();
+      });
+      return;
     }
     void load();
   }, [load]);

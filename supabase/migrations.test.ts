@@ -48,6 +48,17 @@ const PLATFORM_STUB = `
   language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 
+  -- The request's verified claims, as Supabase's own auth.jwt() reads them.
+  -- A connected app's token carries client_id; the app's sessions do not.
+  create or replace function auth.jwt() returns jsonb
+  language sql stable
+  as $$
+    select coalesce(
+      nullif(current_setting('request.jwt.claim', true), ''),
+      nullif(current_setting('request.jwt.claims', true), '')
+    )::jsonb
+  $$;
+
   create role authenticated;
   create role anon;
   create role service_role;
@@ -191,13 +202,16 @@ const USER_B = '22222222-2222-2222-2222-222222222222';
  * a single connection, so one statement rejected by a policy would otherwise
  * poison every test that followed it.
  *
- * Pass an empty uid to act as an unauthenticated caller.
+ * Pass an empty uid to act as an unauthenticated caller, and a clientId to act
+ * as an AI app connected to that account (its token carries client_id).
  */
-async function asUser<T>(uid: string, fn: () => Promise<T>): Promise<T> {
+async function asUser<T>(uid: string, fn: () => Promise<T>, clientId?: string): Promise<T> {
   await db.exec('begin');
   try {
     await db.exec(`set local role authenticated;`);
     await db.exec(`select set_config('request.jwt.claim.sub', '${uid}', true);`);
+    const claims = JSON.stringify({ sub: uid, role: 'authenticated', ...(clientId ? { client_id: clientId } : {}) });
+    await db.exec(`select set_config('request.jwt.claims', '${claims}', true);`);
     return await fn();
   } finally {
     await db.exec('rollback');
@@ -1571,6 +1585,74 @@ describe('sharing Abood with a connected app (0054)', () => {
       expect(f.rows[0].source).toBe('claude');
       const m = await db.query<{ content: string }>(`select content from public.chat_messages where user_id = '${USER_A}' and via = 'telegram' order by created_at desc limit 1`);
       expect(m.rows[0].content).toBe('yo\n\nit worked');
+    });
+  });
+});
+
+describe('what a connected app’s token can do (0061)', () => {
+  const APP = 'claude-ai-client';
+
+  beforeAll(async () => {
+    // As the table owner: a conversation and a memory for A, sharing off.
+    await db.exec(`
+      update public.app_settings set share_abood = false where user_id = '${USER_A}';
+      insert into public.chat_messages (user_id, role, content) values ('${USER_A}', 'user', 'Remind me about the lab.');
+      insert into public.memory_facts (user_id, fact) values ('${USER_A}', 'Takes COEN 212 this term.');
+    `);
+  });
+
+  const count = (table: string) => db.query<{ n: number }>(`select count(*)::int as n from public.${table}`).then((r) => r.rows[0].n);
+
+  it('cannot delete the account, while the app itself still can', async () => {
+    await expect(asUser(USER_A, () => db.query(`select public.delete_own_account()`), APP)).rejects.toThrow(/connected app cannot delete/i);
+    const gone = await asUser(USER_A, async () => {
+      await db.query(`select public.delete_own_account()`);
+      // Run as the owner inside the same (rolled back) transaction.
+      await db.exec('reset role');
+      return db.query<{ n: number }>(`select count(*)::int as n from auth.users where id = '${USER_A}'`).then((r) => r.rows[0].n);
+    });
+    expect(gone).toBe(0);
+    const still = await db.query<{ n: number }>(`select count(*)::int as n from auth.users where id = '${USER_A}'`);
+    expect(still.rows[0].n).toBe(1);
+  });
+
+  it('sees no conversation or memory while Sharing Abood is off; the app sees both', async () => {
+    expect(await asUser(USER_A, () => count('chat_messages'), APP)).toBe(0);
+    expect(await asUser(USER_A, () => count('memory_facts'), APP)).toBe(0);
+    expect(await asUser(USER_A, () => count('chat_messages'))).toBeGreaterThan(0);
+    expect(await asUser(USER_A, () => count('memory_facts'))).toBeGreaterThan(0);
+  });
+
+  it('reads them once Sharing Abood is on, and still cannot write, change or delete them', async () => {
+    await asUser(
+      USER_A,
+      async () => {
+        // Sharing is the account's own setting; set here as the owner, inside the rolled-back transaction.
+        await db.exec('reset role');
+        await db.exec(`update public.app_settings set share_abood = true where user_id = '${USER_A}'`);
+        await db.exec('set local role authenticated');
+
+        expect(await count('chat_messages')).toBeGreaterThan(0);
+        expect(await count('memory_facts')).toBeGreaterThan(0);
+
+        await db.exec(`delete from public.memory_facts where user_id = '${USER_A}'`);
+        await db.exec(`delete from public.chat_messages where user_id = '${USER_A}'`);
+        await db.exec(`update public.chat_messages set content = 'rewritten' where user_id = '${USER_A}'`);
+        expect(await count('memory_facts')).toBeGreaterThan(0);
+        const rows = await db.query<{ content: string }>(`select content from public.chat_messages where user_id = '${USER_A}'`);
+        expect(rows.rows.length).toBeGreaterThan(0);
+        expect(rows.rows.every((r) => r.content !== 'rewritten')).toBe(true);
+        await expect(db.exec(`insert into public.chat_messages (user_id, role, content) values ('${USER_A}', 'assistant', 'planted')`)).rejects.toThrow(/row-level security/);
+      },
+      APP,
+    );
+  });
+
+  it('leaves the app’s own hold on its conversation and memory as it was', async () => {
+    await asUser(USER_A, async () => {
+      await db.exec(`insert into public.chat_messages (user_id, role, content) values ('${USER_A}', 'user', 'from the app')`);
+      await db.exec(`delete from public.memory_facts where user_id = '${USER_A}'`);
+      expect(await count('memory_facts')).toBe(0);
     });
   });
 });
