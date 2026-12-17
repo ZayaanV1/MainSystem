@@ -2434,6 +2434,30 @@ Deliberately not built: the prototype's Heavy and Light ink switch, and load
 dots on Schedule's week strip, which keeps its bars (neutral for every day
 but today, as everywhere).
 
+### Two security holes from the 13 Dec audit — 17 Dec 2026
+
+**A connected app's token is limited in the database, not just the connector
+(migration 0061).** The token an AI app gets through Connected apps is an
+ordinary access token with a `client_id` claim, and nothing stops the app
+sending it straight to the database API. `delete_own_account()` now refuses a
+token carrying `client_id`. On `chat_messages` and `memory_facts`, such a token
+can only read, and only while Sharing Abood is on; it never inserts, updates or
+deletes there (the two writes sharing allows stay in `connector_remember` and
+`connector_text_me`). The app's own sessions are unchanged. The migration test
+harness now stubs `auth.jwt()`, and `asUser` takes a client id.
+
+**Gmail links only for the account that started the consent.** The signed
+`state` proved the server made it, not whose browser came back, so a consent
+address copied from one account and approved by someone else stored the
+second person's Gmail on the first account. Google's redirect now links
+nothing: it hands the code and state to `/settings/gmail` in the fragment, and
+the page finishes with `{ action: 'finish' }` under its own session; the
+server refuses unless that session's user is the state's
+(`_shared/gmailLink.ts`). A cookie on the functions host was rejected: it is a
+third party to the app, Safari drops it, and it proves the browser, not the
+account. The redirect used to land on `/settings/abood`, which never showed
+the result; it lands on the Gmail page now.
+
 ## Phase 0 — done, verified 17 Aug 2026
 
 The gate is met. A scheduled server job delivered a real notification to the phone. Verified in production, not inferred:

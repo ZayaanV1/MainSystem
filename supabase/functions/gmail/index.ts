@@ -1,22 +1,25 @@
 /**
  * gmail — connecting an account's Gmail, read-only, so Abood can search it.
  *
- *   POST with the user's JWT: { action: 'status' | 'start' | 'disconnect' }.
+ *   POST with the user's JWT: { action: 'status' | 'start' | 'finish' | 'disconnect' }.
  *     start returns Google's consent address; the app sends the browser there.
- *   GET from Google (?code&state): the consent came back. The code is traded
- *     for a refresh token, stored in gmail_links, and the browser is sent back
- *     to Settings.
+ *     finish { code, state } trades the code for a refresh token and stores it
+ *     in gmail_links, only if the signed-in caller is the user the state names.
+ *   GET from Google (?code&state): the consent came back. Nothing is linked
+ *     here: the browser is sent to the app's Gmail page with the code and state
+ *     in the fragment, and the app finishes with its own session.
  *
- * Google's redirect carries no login, so `state` carries the user: their id
- * and an expiry, signed with HMAC so nobody can attach their Gmail to someone
- * else's account or replay an old consent. The signing key is the service-role
- * key, which never leaves the server.
+ * Google's redirect carries no login, so `state` names the user: their id and
+ * an expiry, signed with HMAC so it cannot be forged or replayed late. The
+ * signing key is the service-role key, which never leaves the server. Why the
+ * redirect alone no longer finishes the link is in _shared/gmailLink.ts.
  */
 
 import { corsFor } from '../_shared/cors.ts';
 import { readBody } from '../_shared/body.ts';
 import { sameSecret } from '../_shared/secret.ts';
 import { GMAIL_SCOPE } from '../_shared/gmail.ts';
+import { appReturn, finishRefusal, hmac, STATE_MS } from '../_shared/gmailLink.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string): string => Deno.env.get(k) ?? '';
@@ -26,15 +29,10 @@ const APP_URL = env('APP_URL');
 const CLIENT_ID = env('GOOGLE_CLIENT_ID');
 const CLIENT_SECRET = env('GOOGLE_CLIENT_SECRET');
 const REDIRECT = `${SUPABASE_URL}/functions/v1/gmail`;
-const STATE_MS = 10 * 60_000;
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
-async function sign(text: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SERVICE_ROLE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
-  return btoa(String.fromCharCode(...mac)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
+const sign = (text: string) => hmac(SERVICE_ROLE_KEY, text);
 
 /** The user a returning consent belongs to, or null if the state is forged or stale. */
 async function userOfState(state: string): Promise<string | null> {
@@ -43,14 +41,21 @@ async function userOfState(state: string): Promise<string | null> {
   return sameSecret(mac, await sign(`${userId}.${expires}`)) ? userId : null;
 }
 
-const back = (result: string) => Response.redirect(`${APP_URL}/settings/abood?gmail=${result}`, 302);
+/** A redirect that keeps the code out of caches and out of any Referer. */
+const goTo = (location: string) =>
+  new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 
+/** Google's redirect. Checks the state is ours and fresh, then hands the code to the app to finish. */
 async function callback(url: URL): Promise<Response> {
-  const userId = await userOfState(url.searchParams.get('state') ?? '');
+  const state = url.searchParams.get('state') ?? '';
   const code = url.searchParams.get('code');
-  if (!userId) return back('expired');
-  if (!code) return back('declined');
+  if (!(await userOfState(state))) return goTo(appReturn(APP_URL, { result: 'expired' }));
+  if (!code) return goTo(appReturn(APP_URL, { result: 'declined' }));
+  return goTo(appReturn(APP_URL, { code, state }));
+}
 
+/** The code traded and stored for `userId`, who has already been matched to the state. */
+async function link(userId: string, code: string): Promise<string | null> {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -59,9 +64,9 @@ async function callback(url: URL): Promise<Response> {
   const token = await res.json().catch(() => ({}));
   if (!res.ok || !token.refresh_token) {
     console.error('gmail token exchange failed', res.status, token.error);
-    return back('failed');
+    return 'Google did not finish connecting. Try again.';
   }
-  if (!String(token.scope ?? '').includes(GMAIL_SCOPE)) return back('declined');
+  if (!String(token.scope ?? '').includes(GMAIL_SCOPE)) return 'Gmail was not connected: Google did not grant read access.';
 
   const profile = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', {
     headers: { Authorization: `Bearer ${token.access_token}` },
@@ -72,9 +77,9 @@ async function callback(url: URL): Promise<Response> {
     .upsert({ user_id: userId, email: profile.emailAddress ?? null, refresh_token: token.refresh_token, created_at: new Date().toISOString() });
   if (error) {
     console.error('gmail link not saved', error.message);
-    return back('failed');
+    return 'Google did not finish connecting. Try again.';
   }
-  return back('connected');
+  return null;
 }
 
 Deno.serve(async (req) => {
@@ -92,7 +97,11 @@ Deno.serve(async (req) => {
   if (userError || !user?.user) return json({ error: 'not authorised' }, 401);
   const userId = user.user.id;
 
-  const read = await readBody(req, { action: { type: 'string', max: 20 } }, 1024);
+  const read = await readBody(
+    req,
+    { action: { type: 'string', max: 20 }, code: { type: 'string', max: 2048 }, state: { type: 'string', max: 512 } },
+    8 * 1024,
+  );
   if (!read.ok) return json({ ok: false, reason: read.error }, read.status);
   const action = read.body.action;
 
@@ -118,6 +127,17 @@ Deno.serve(async (req) => {
       state,
     }).toString();
     return json({ ok: true, url: url.toString() });
+  }
+
+  if (action === 'finish') {
+    if (!CLIENT_ID || !CLIENT_SECRET) return json({ ok: false, reason: 'Gmail is not set up on the server yet.' });
+    const code = read.body.code ?? '';
+    if (!code) return json({ ok: false, reason: 'Gmail was not connected: Google did not grant read access.' });
+    // Only the account the consent was started from may finish it.
+    const refusal = finishRefusal(await userOfState(read.body.state ?? ''), userId);
+    if (refusal) return json({ ok: false, reason: refusal });
+    const problem = await link(userId, code);
+    return problem ? json({ ok: false, reason: problem }) : json({ ok: true });
   }
 
   if (action === 'disconnect') {

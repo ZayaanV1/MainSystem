@@ -23,8 +23,9 @@ describe('every edge function authenticates its own callers', () => {
     // a connected app (it must carry client_id).
     mcp: /auth\.getUser\(token\)[\s\S]*client_id/,
     // The app's calls carry a JWT; Google's consent redirect carries none, so
-    // it is accepted only with a state this server signed for that user.
-    gmail: /sameSecret\(mac, await sign\([\s\S]*auth\.getUser\(/,
+    // it only checks a state this server signed and hands the code back. The
+    // link is made on the app's own call, and only for the user the state names.
+    gmail: /sameSecret\(mac, await sign\([\s\S]*auth\.getUser\([\s\S]*finishRefusal\(await userOfState\([\s\S]*await link\(userId, code\)/,
     // A Shortcut has no login: the account's share key, compared by its
     // SHA-256 against the stored hash, before anything is written.
     share: /share_token_hash[\s\S]*if \(!owner\) return denied\(\)[\s\S]*from\('inbox_items'\)/,
