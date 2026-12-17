@@ -3,7 +3,7 @@ import { Button } from '../components/Button';
 import { KnotStrand, STRAND_SPEED } from '../components/KnotStrand';
 import { KNOT_O, KNOT_STROKES, KnotWordmark } from '../components/KnotWordmark';
 import { Field } from '../components/Field';
-import { Sheet, SheetPresence, useSheetPresence } from '../components/Sheet';
+import { SheetPresence, useSheetPresence } from '../components/Sheet';
 import { useAuth } from '../lib/auth';
 import { useMagnetic } from '../lib/useMagnetic';
 import '../styles/welcome.css';
@@ -148,8 +148,6 @@ export function SignIn() {
   const { linkError, dismissLinkError } = useAuth();
   // Opened straight away when an expired reset link brought them here.
   const [glass, setGlass] = useState<Mode | null>(linkError ? 'in' : null);
-  const [resetting, setResetting] = useState(Boolean(linkError));
-  const [resetEmail, setResetEmail] = useState('');
   const [solid, setSolid] = useState(false);
   const page = useRef<HTMLElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -307,22 +305,9 @@ export function SignIn() {
         {glass && (
           <GlassSignIn
             initialMode={glass}
-            onClose={() => setGlass(null)}
-            onForgot={(email) => {
-              setResetEmail(email);
-              setResetting(true);
-            }}
-          />
-        )}
-      </SheetPresence>
-
-      <SheetPresence>
-        {resetting && (
-          <ResetSheet
-            initialEmail={resetEmail}
             linkError={linkError}
             onClose={() => {
-              setResetting(false);
+              setGlass(null);
               dismissLinkError();
             }}
           />
@@ -343,6 +328,13 @@ function HowItWorks() {
   const [step, setStep] = useState(0);
   const [p, setP] = useState(0);
   useEffect(() => {
+    // Below 54rem the steps stack above one screen, so scroll can never show
+    // each in turn; the screen cycles instead.
+    // shortcut: decided once on mount, a rotated tablet keeps the first mode until reload.
+    if (window.matchMedia('(max-width: 54rem)').matches) {
+      const t = window.setInterval(() => setStep((s) => (s + 1) % 4), 3500);
+      return () => window.clearInterval(t);
+    }
     const onScroll = () => {
       const r = box.current?.getBoundingClientRect();
       if (!r) return;
@@ -621,14 +613,16 @@ function DustWordmark() {
  * change it. The pane tilts a little toward the pointer, and the glare
  * follows it.
  */
-function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; onClose: () => void; onForgot: (email: string) => void }) {
+function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; linkError: string | null; onClose: () => void }) {
   const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [stage, setStage] = useState<'email' | 'password' | 'sent'>('email');
+  const { requestReset } = useAuth();
+  // An expired reset link lands on the reset step, with the reason.
+  const [stage, setStage] = useState<'email' | 'password' | 'sent' | 'reset' | 'reset-sent'>(linkError ? 'reset' : 'email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(linkError);
   const pane = useRef<HTMLFormElement>(null);
   const emailBox = useRef<HTMLDivElement>(null);
   // Fades out before SheetPresence lets it go, rather than vanishing.
@@ -647,7 +641,7 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
   }, [onClose]);
 
   useEffect(() => {
-    const el = pane.current?.querySelector<HTMLInputElement>(stage === 'email' ? 'input[type=email]' : 'input:not([type=email])');
+    const el = pane.current?.querySelector<HTMLInputElement>(stage === 'email' || stage === 'reset' ? 'input[type=email]' : 'input:not([type=email])');
     const t = window.setTimeout(() => el?.focus(), 350);
     return () => window.clearTimeout(t);
   }, [stage]);
@@ -677,6 +671,19 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
     e.preventDefault();
     if (busy) return;
     setError(null);
+
+    if (stage === 'reset') {
+      if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+        setError('Enter the address the account uses.');
+        return;
+      }
+      setBusy(true);
+      const result = await requestReset(email);
+      setBusy(false);
+      if (result.error) setError(result.error);
+      else setStage('reset-sent');
+      return;
+    }
 
     if (stage === 'email') {
       // Said here rather than by a greyed-out button, which gives no reason.
@@ -724,9 +731,13 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
   }
 
   const heading =
-    stage === 'sent' ? (
+    stage === 'sent' || stage === 'reset-sent' ? (
       <>
         Check your <em>email</em>
+      </>
+    ) : stage === 'reset' ? (
+      <>
+        Reset your <em>password</em>
       </>
     ) : mode === 'in' ? (
       <>
@@ -757,9 +768,13 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
         <KnotWordmark className="wl-glass-mark" weight={9} />
         <h2 id="wl-glass-h">{heading}</h2>
 
-        {stage === 'sent' ? (
+        {stage === 'sent' || stage === 'reset-sent' ? (
           <>
-            <p className="wl-glass-sub">A confirmation link is on its way to {email}. Open it on this device and you are in.</p>
+            <p className="wl-glass-sub">
+              {stage === 'sent'
+                ? `A confirmation link is on its way to ${email}. Open it on this device and you are in.`
+                : `If ${email.trim()} has an account, a link is on its way. It works once, for an hour.`}
+            </p>
             <button
               type="button"
               className="wl-go"
@@ -767,6 +782,7 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
                 setStage('email');
                 setMode('in');
                 setPassword('');
+                setError(null);
               }}
             >
               Back to sign in
@@ -789,6 +805,8 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
                     Change
                   </button>
                 </>
+              ) : stage === 'reset' ? (
+                'An email with a link to set a new one.'
               ) : mode === 'in' ? (
                 'Sign in with the email you study with.'
               ) : (
@@ -796,7 +814,7 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
               )}
             </p>
 
-            <div ref={emailBox} className="wl-step" data-on={stage === 'email' || undefined}>
+            <div ref={emailBox} className="wl-step" data-on={stage === 'email' || stage === 'reset' || undefined}>
               <Field
                 label="Email"
                 type="email"
@@ -805,8 +823,8 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
                 placeholder="you@school.edu"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                error={stage === 'email' ? error : null}
-                tabIndex={stage === 'email' ? 0 : -1}
+                error={stage === 'email' || stage === 'reset' ? error : null}
+                tabIndex={stage === 'email' || stage === 'reset' ? 0 : -1}
               />
             </div>
             <div className="wl-step" data-on={stage === 'password' || undefined}>
@@ -824,20 +842,39 @@ function GlassSignIn({ initialMode, onClose, onForgot }: { initialMode: Mode; on
             </div>
 
             <button type="submit" className="wl-go" data-busy={busy || undefined} disabled={busy}>
-              {stage === 'email' ? 'Continue' : busy ? 'Working' : mode === 'in' ? 'Sign in' : 'Create account'}
+              {stage === 'reset' ? (busy ? 'Sending' : 'Send the link') : stage === 'email' ? 'Continue' : busy ? 'Working' : mode === 'in' ? 'Sign in' : 'Create account'}
             </button>
 
             {mode === 'in' && stage === 'password' && (
-              <button type="button" className="wl-link wl-forgot" onClick={() => onForgot(email)}>
+              <button type="button" className="wl-link wl-forgot" onClick={() => {
+                  setStage('reset');
+                  setError(null);
+                }}
+              >
                 Forgot your password?
               </button>
             )}
-            <p className="wl-swap">
-              {mode === 'in' ? 'New here? ' : 'Have an account? '}
-              <button type="button" className="wl-link" onClick={() => switchMode(mode === 'in' ? 'up' : 'in')}>
-                {mode === 'in' ? 'Start your term' : 'Sign in'}
-              </button>
-            </p>
+            {stage === 'reset' ? (
+              <p className="wl-swap">
+                <button
+                  type="button"
+                  className="wl-link"
+                  onClick={() => {
+                    setStage(email ? 'password' : 'email');
+                    setError(null);
+                  }}
+                >
+                  Back to sign in
+                </button>
+              </p>
+            ) : (
+              <p className="wl-swap">
+                {mode === 'in' ? 'New here? ' : 'Have an account? '}
+                <button type="button" className="wl-link" onClick={() => switchMode(mode === 'in' ? 'up' : 'in')}>
+                  {mode === 'in' ? 'Start your term' : 'Sign in'}
+                </button>
+              </p>
+            )}
           </>
         )}
       </form>
@@ -963,67 +1000,6 @@ function PasswordField({
         </button>
       }
     />
-  );
-}
-
-function ResetSheet({ initialEmail, linkError, onClose }: { initialEmail: string; linkError: string | null; onClose: () => void }) {
-  const { requestReset } = useAuth();
-  const [email, setEmail] = useState(initialEmail);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
-
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    if (!email.trim()) {
-      setError('Enter the address the account uses.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const result = await requestReset(email);
-    setBusy(false);
-    if (result.error) setError(result.error);
-    else setSent(email.trim());
-  }
-
-  return (
-    <Sheet open title="Reset your password" onClose={onClose}>
-      {sent ? (
-        <div className="flex flex-col gap-4">
-          <p className="type-body text-text-mid">
-            If {sent} has an account, a link is on its way. Open it on this device and it brings you straight to a new password.
-          </p>
-          <Button variant="primary" full onClick={onClose}>
-            Done
-          </Button>
-        </div>
-      ) : (
-        <form onSubmit={send} className="flex flex-col gap-4" noValidate>
-          {linkError && <p className="type-note text-t-overdue">{linkError}</p>}
-          <p className="type-body text-text-mid">An email with a link to set a new one. The link works once, for an hour.</p>
-          <Field
-            label="Email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="you@school.edu"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={error}
-          />
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" variant="primary" disabled={busy}>
-              {busy ? 'Sending' : 'Send the link'}
-            </Button>
-            <Button variant="quiet" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      )}
-    </Sheet>
   );
 }
 

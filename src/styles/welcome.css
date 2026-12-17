@@ -622,6 +622,18 @@
     padding-left: 0;
     border-right: 0;
   }
+  /* Four days fit a phone; a fifth clips every block's label. */
+  .wl-cal {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .wl-cal > div:last-child {
+    display: none;
+  }
+  .wl-ev {
+    left: 4px;
+    right: 4px;
+    padding: 0.4375rem;
+  }
 }
 
 /* faq: split, hairlines */
@@ -798,8 +810,10 @@
 
 .wl-fcols a,
 .wl-fcols button {
-  display: block;
-  padding: 0.1875rem 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
   font-size: inherit;
   color: inherit;
 }
@@ -835,7 +849,9 @@
   place-items: center;
   padding: 1rem;
   perspective: 1200px;
-  animation: wl-fade 0.4s both;
+  /* backwards, not both: a held opacity animation makes this a backdrop root
+     and the glass inside would blur nothing. */
+  animation: wl-fade 0.4s backwards;
 }
 
 .wl-scrim[data-closing] {
@@ -861,7 +877,7 @@
   box-shadow: 0 50px 100px -40px var(--shadow-drop);
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation: wl-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: wl-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 @keyframes wl-rise {
