@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { clearCache } from './readcache';
+import { applyBadge } from './badge';
 
 /**
  * Things that are about the account itself rather than the planner's work:
@@ -81,8 +82,12 @@ export async function deleteAccount(): Promise<{ error: string | null }> {
   const { error } = await supabase.rpc('delete_own_account');
   if (error) return { error: error.message };
 
-  // The session now references a user that no longer exists. Ending it locally
-  // stops the app from spending the next minute retrying queries as a ghost.
+  // The same ending as an ordinary sign-out (auth.tsx): the cache again, in
+  // case anything was stored while the files were removed, and the icon's
+  // count, which belonged to this account. Then the session, which now
+  // references a user that no longer exists.
+  await clearCache();
+  await applyBadge(0);
   await supabase.auth.signOut();
   return { error: null };
 }

@@ -46,7 +46,7 @@ import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type S
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/auth';
 import { exportCsv, exportJson } from '../lib/export';
-import { connectGmail, disconnectGmail, gmailStatus, type GmailStatus } from '../lib/gmail';
+import { connectGmail, disconnectGmail, finishGmail, gmailStatus, readGmailReturn, type GmailStatus } from '../lib/gmail';
 import { fetchDeliveryLog, type DeliveryRow } from '../lib/health';
 import { pushStatus, subscribeToPush, type PushStatus } from '../lib/notifications';
 import { subscribeSw, type SwState } from '../lib/sw';
@@ -1300,7 +1300,9 @@ function TextAbood({ userId }: { userId: string }) {
 /**
  * Read-only Gmail for Abood, so "check my email for the confirmation" works.
  * Connecting leaves the app for Google's consent screen and comes back here
- * with ?gmail=<result>, which is announced once and taken off the address.
+ * with the code in the fragment, which this page hands to the server from the
+ * signed-in session (or ?gmail=<result> when Google refused); either is read
+ * once and taken off the address.
  */
 const GMAIL_RESULT: Record<string, string> = {
   connected: 'Gmail connected. Abood can search it now.',
@@ -1323,14 +1325,28 @@ function GmailAccess() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const result = params.get('gmail');
-    if (result) {
+    const returned = readGmailReturn(window.location.hash);
+    if (result || returned) {
       if (result === 'connected') announce(GMAIL_RESULT.connected);
-      else setProblem(GMAIL_RESULT[result] ?? GMAIL_RESULT.failed);
+      else if (result) setProblem(GMAIL_RESULT[result] ?? GMAIL_RESULT.failed);
       params.delete('gmail');
       const rest = params.toString();
+      // The code and state leave the address before anything else happens.
       window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
     }
-    void load();
+    if (!returned) {
+      void load();
+      return;
+    }
+    // Google came back to this signed-in session: finish here, so the inbox
+    // joins this account only if this account started the consent.
+    setBusy(true);
+    void finishGmail(returned.code, returned.state).then(async (reason) => {
+      setBusy(false);
+      if (reason) setProblem(reason);
+      else announce(GMAIL_RESULT.connected);
+      await load();
+    });
   }, [load]);
 
   async function connect() {

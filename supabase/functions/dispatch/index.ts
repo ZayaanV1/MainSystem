@@ -44,6 +44,7 @@ import {
   type RemindableItem,
 } from '../_shared/reminders.ts';
 import type { VapidKeys } from '../_shared/channels/webpush.ts';
+import { isConnectedAppToken } from '../_shared/apptoken.ts';
 
 const env = (k: string): string => Deno.env.get(k) ?? '';
 
@@ -338,6 +339,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   );
 
   if (userError || !userData?.user) return json({ error: 'not authorised' }, 401);
+  // A test digest is the app's; a connected app's token is not accepted here.
+  if (isConnectedAppToken(authHeader.replace('Bearer ', ''))) return json({ error: 'not authorised' }, 403);
 
   const userId = userData.user.id;
 
