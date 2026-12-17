@@ -2306,7 +2306,7 @@ button.chip:active {
 
 /* ---- the grand sign-in ------------------------------------------------------
    The name first, at full width, with the trefoil tied through it (see
-   KnotStrand). Phthalo pools behind the knot, which is the ground-wash job the
+   KnotStrand) and lettered as an SVG (see KnotWordmark). Phthalo pools behind the knot, which is the ground-wash job the
    tokens give it; ember only glows at the foot. Opening the form lifts the
    knot into the top of the screen and shrinks the word, so the card never
    sits on the letters. */
@@ -2370,19 +2370,22 @@ button.chip:active {
 }
 
 .signin-grand-word {
+  display: block;
+  width: min(38vw, 64vh);
   margin: 0;
-  /* Fraunces by name, not --font-display: the wordmark is the same in every theme. */
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: min(31vw, 58vh);
-  font-weight: 600;
-  line-height: 0.8;
-  letter-spacing: -0.045em;
   color: var(--text-hi);
   transform: translateY(-4%);
 }
 
+.signin-grand-word svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
 .signin-grand[data-open] .signin-grand-word {
-  font-size: min(24vw, 30vh);
+  width: min(30vw, 32vh);
 }
 
 .signin-grand-foot {

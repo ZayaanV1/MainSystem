@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Button } from '../components/Button';
 import { KnotStrand } from '../components/KnotStrand';
+import { KnotWordmark } from '../components/KnotWordmark';
 import { Field } from '../components/Field';
 import { Segmented } from '../components/Segmented';
 import { Sheet, SheetPresence } from '../components/Sheet';
@@ -133,7 +134,9 @@ export function SignIn() {
     <main className="signin signin-grand" data-open={open || undefined}>
       <div className="signin-wash" aria-hidden />
       <KnotStrand syncRef={startRef}>
-        <h1 className="signin-grand-word">Knot</h1>
+        <h1 className="signin-grand-word" aria-label="Knot">
+          <KnotWordmark />
+        </h1>
       </KnotStrand>
 
       <div className="signin-grand-foot">
