@@ -940,8 +940,10 @@ export async function addCourse(
   name: string,
   colourIndex: number,
   code?: string,
+  id?: string,
 ): Promise<void> {
   await enqueue('courses', 'insert', {
+    ...(id ? { id } : {}),
     user_id: userId,
     name: name.trim(),
     code: code?.trim() || null,
