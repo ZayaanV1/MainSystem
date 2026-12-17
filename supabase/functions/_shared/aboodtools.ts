@@ -3,6 +3,8 @@ import { ALL_TOOLS } from './tools.ts';
 import { SEARCH_EMAIL } from './gmail.ts';
 import type { ToolCall } from './chat.ts';
 import type { ConnectorCtx } from './connector.ts';
+import { factorFrom } from './autoplan.ts';
+import { bookingLines, type BookingBlock, type BookingWork } from './booking.ts';
 
 /**
  * Abood's hands: running the changes he asked for through the shared tools.
@@ -75,6 +77,8 @@ export interface RunResult {
   failed: string[];
   /** Results of read tools, as the model will read them. */
   read: string[];
+  /** When study time is booked for work these changes added or touched, from planned_blocks. */
+  booked: string[];
 }
 
 /** Run calls one after another; one failing does not stop the rest, and says why. */
@@ -96,18 +100,68 @@ export async function runCalls(db: Db, userId: string, tz: string, calls: ToolCa
   }
   const { data } = await db
     .from('connector_changes')
-    .select('summary')
+    .select('summary, target_table, target_id, before')
     .eq('user_id', userId)
     .eq('client_id', 'abood')
     .gte('created_at', started)
     .order('created_at');
-  return { done: ((data ?? []) as { summary: string }[]).map((r) => r.summary), failed, read };
+  const changes = (data ?? []) as { summary: string; target_table: string; target_id: string; before: unknown }[];
+  return { done: changes.map((r) => r.summary), failed, read, booked: await bookedFor(db, userId, tz, changes, now) };
+}
+
+/**
+ * When the work these changes added or edited is booked. Read back from the
+ * plan the tools just wrote, so the reply can never name a time the plan does
+ * not hold. A failure here costs the line, never the change.
+ */
+async function bookedFor(
+  db: Db,
+  userId: string,
+  tz: string,
+  changes: { target_table: string; target_id: string; before: unknown }[],
+  now: Date,
+): Promise<string[]> {
+  // A delete records the row under __deleted; there is nothing to book for it.
+  const ids = [
+    ...new Set(
+      changes
+        .filter((c) => c.target_table === 'assignments' && !(c.before && typeof c.before === 'object' && '__deleted' in c.before))
+        .map((c) => c.target_id),
+    ),
+  ].slice(0, 10);
+  if (!ids.length) return [];
+  try {
+    const [work, blocks, pairs] = await Promise.all([
+      db.from('assignments').select('id, title, effort_minutes, due_at, status').eq('user_id', userId).in('id', ids),
+      db
+        .from('planned_blocks')
+        .select('assignment_id, starts_at, minutes, state, done_minutes')
+        .eq('user_id', userId)
+        .in('assignment_id', ids)
+        .in('state', ['planned', 'done'])
+        .limit(200),
+      db
+        .from('assignments')
+        .select('effort_minutes, actual_minutes')
+        .eq('user_id', userId)
+        .eq('status', 'done')
+        .not('actual_minutes', 'is', null)
+        .order('completed_at', { ascending: false })
+        .limit(60),
+    ]);
+    if (work.error || blocks.error) return [];
+    return bookingLines((work.data ?? []) as BookingWork[], (blocks.data ?? []) as BookingBlock[], tz, now, factorFrom(pairs.data ?? []));
+  } catch (e) {
+    console.error('abood booking line failed', e);
+    return [];
+  }
 }
 
 /** What follows Abood's reply: what actually changed, and what did not. */
-export function outcomeText(r: Pick<RunResult, 'done' | 'failed'>): string {
+export function outcomeText(r: Pick<RunResult, 'done' | 'failed'> & { booked?: string[] }): string {
   const parts: string[] = [];
   if (r.done.length) parts.push(`Changed: ${r.done.join('; ')}. Say "undo" to take it back, or use Settings, Connected apps.`);
+  if (r.booked?.length) parts.push(r.booked.join('\n'));
   if (r.failed.length) parts.push(`Not changed: ${r.failed.join(' ')}`);
   return parts.join('\n\n');
 }
