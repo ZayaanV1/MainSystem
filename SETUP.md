@@ -115,7 +115,7 @@ Once Vercel gives you a URL, point the backend at it so notification deep
 links work:
 
 ```bash
-npm run set:url https://your-app.vercel.app
+npm run set:url https://www.getknott.dev
 ```
 
 Use this rather than calling the Supabase CLI directly — the CLI needs an
