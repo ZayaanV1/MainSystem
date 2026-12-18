@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.zayaanvastani.planner.desktop",
   "build": {
-    "frontendDist": "https://main-system-beta.vercel.app"
+    "frontendDist": "https://www.getknott.dev"
   },
   "app": {
     "windows": [],

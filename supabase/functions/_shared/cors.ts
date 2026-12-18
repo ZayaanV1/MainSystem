@@ -23,10 +23,18 @@
  * than a cookie, so no request is authorised merely by its origin.
  */
 
+/**
+ * Knot's own addresses besides APP_URL. The product moved to getknott.dev on
+ * 17 Dec 2026, but home-screen installs and older desktop builds still load
+ * the original Vercel address, and each install keeps its own session there.
+ */
+const KNOT_ORIGINS = ['https://www.getknott.dev', 'https://main-system-beta.vercel.app'];
+
 export function corsFor(req: Request, appUrl: string, extraHeaders = ''): Record<string, string> {
   const origin = req.headers.get('Origin') ?? '';
   const allowed =
     origin === appUrl ||
+    KNOT_ORIGINS.includes(origin) ||
     /^http:\/\/localhost(:\d+)?$/i.test(origin) ||
     /^http:\/\/127\.0\.0\.1(:\d+)?$/.test(origin) ||
     // The native iOS shell (Capacitor) loads the bundle from this scheme.

@@ -6,7 +6,7 @@ use tauri::{Manager, Url, WebviewUrl};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 
-const APP_URL: &str = "https://main-system-beta.vercel.app";
+const APP_URL: &str = "https://www.getknott.dev";
 
 /// The app's own pages stay in the window; anything else is a link out.
 fn is_app(url: &Url) -> bool {
@@ -91,9 +91,9 @@ mod tests {
 
     #[test]
     fn only_the_app_origin_stays_in_the_window() {
-        assert!(is_app(&Url::parse("https://main-system-beta.vercel.app/settings").unwrap()));
+        assert!(is_app(&Url::parse("https://www.getknott.dev/settings").unwrap()));
         assert!(!is_app(&Url::parse("https://accounts.google.com/o/oauth2").unwrap()));
-        assert!(!is_app(&Url::parse("http://main-system-beta.vercel.app/").unwrap()));
+        assert!(!is_app(&Url::parse("http://www.getknott.dev/").unwrap()));
     }
 
     #[test]
@@ -101,7 +101,7 @@ mod tests {
         let ok = Url::parse("knot://auth#access_token=a&refresh_token=b").unwrap();
         assert_eq!(
             sign_in_target(&ok).as_deref(),
-            Some("https://main-system-beta.vercel.app/?signin#access_token=a&refresh_token=b")
+            Some("https://www.getknott.dev/?signin#access_token=a&refresh_token=b")
         );
         let err = Url::parse("knot://auth?error=access_denied&error_description=x").unwrap();
         assert!(sign_in_target(&err).unwrap().ends_with("#error=access_denied&error_description=x"));
