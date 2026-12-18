@@ -818,6 +818,12 @@ body > div:has(.bw-gallery) { transition: visibility 0s; }
 
 /* Rows that became buttons keep their row layout. */
 .bw-meta.bw-link { display: flex; }
+/* Small assignments: a long title ends in an ellipsis instead of running past
+   the widget's edge, where it was cut mid-letter in every theme. The track
+   would otherwise grow to the title's full width, and a button sizes to its
+   content unless it is told the row's width is the most it has. */
+.bw-compact:not(.bw-cols) { grid-template-columns: minmax(0, 1fr); }
+.bw-compact .bw-meta.bw-link { max-width: 100%; }
 
 /* "N more" under a cut list: hidden until WidgetFrame finds rows it could
    not show, then it fills the room the cut row left. */

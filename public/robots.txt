@@ -1,0 +1,6 @@
+# Knott: the welcome page and the privacy page are public. Everything else
+# is behind a sign-in, so there is nothing more to crawl.
+User-agent: *
+Allow: /$
+Allow: /privacy.html
+Disallow: /

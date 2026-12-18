@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Button } from '../components/Button';
 import { KnotStrand, STRAND_SPEED } from '../components/KnotStrand';
-import { KNOT_O, KNOT_STROKES, KnotWordmark } from '../components/KnotWordmark';
+import { KNOT_O, KNOT_STROKES, KNOT_VIEWBOX, KnotWordmark } from '../components/KnotWordmark';
 import { Field } from '../components/Field';
 import { SheetPresence, useSheetPresence } from '../components/Sheet';
 import { useAuth } from '../lib/auth';
@@ -12,7 +12,7 @@ import '../styles/welcome.css';
  * The welcome page, which is also sign in.
  *
  * Whoever is signed out lands here, so it is both the front door for someone
- * who has never heard of Knot and the way back in for someone whose session
+ * who has never heard of Knott and the way back in for someone whose session
  * lapsed. Sign in is therefore one tap from anywhere on it (the bar, the hero,
  * the footer), and the rest is there for whoever scrolls.
  *
@@ -128,11 +128,11 @@ const FAQ = [
   },
   {
     q: 'How do I put it on my phone?',
-    a: 'Open Knot in Safari or Chrome and choose Add to Home Screen. It then opens like an app and can send your morning digest as a notification.',
+    a: 'Open Knott in Safari or Chrome and choose Add to Home Screen. It then opens like an app and can send your morning digest as a notification.',
   },
   {
     q: 'Does it work with my calendar?',
-    a: 'Both ways. Subscribe to the Knot feed so deadlines show in your calendar app, or bring a calendar in so classes show in Knot.',
+    a: 'Both ways. Subscribe to the Knott feed so deadlines show in your calendar app, or bring a calendar in so classes show in Knott.',
   },
   {
     q: 'How do I delete my account?',
@@ -182,7 +182,7 @@ export function SignIn() {
   return (
     <main ref={page} className="welcome" data-glass={glass ? '' : undefined}>
       <header className="wl-bar" data-solid={solid || undefined}>
-        <a href="#top" aria-label="Knot, back to top">
+        <a href="#top" aria-label="Knott, back to top">
           <KnotWordmark className="wl-bar-mark" weight={9} />
         </a>
         <nav>
@@ -196,10 +196,10 @@ export function SignIn() {
         </nav>
       </header>
 
-      <section id="top" className="wl-hero" aria-label="Knot">
+      <section id="top" className="wl-hero" aria-label="Knott">
         <div className="signin-wash" aria-hidden />
         <KnotStrand syncRef={startRef}>
-          <h1 className="signin-grand-word" aria-label="Knot">
+          <h1 className="signin-grand-word" aria-label="Knott">
             <KnotWordmark />
           </h1>
         </KnotStrand>
@@ -535,12 +535,15 @@ function DustWordmark() {
       ctx.setTransform(d, 0, 0, d, 0, 0);
       const off = document.createElement('canvas');
       const ow = Math.round(w);
-      const oh = Math.round((w * 100) / 276);
+      // The wordmark's drawn width, from its viewBox, so a change to the letters
+      // (the second T of Knott) is sampled whole.
+      const vw = Number(KNOT_VIEWBOX.split(' ')[2]);
+      const oh = Math.round((w * 100) / vw);
       off.width = ow;
       off.height = oh;
       const o = off.getContext('2d');
       if (!o) return;
-      const s = ow / 276;
+      const s = ow / vw;
       o.setTransform(s, 0, 0, s, 6 * s, 0);
       o.lineWidth = 7;
       o.lineCap = 'round';
@@ -807,10 +810,14 @@ function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; l
                 </>
               ) : stage === 'reset' ? (
                 'An email with a link to set a new one.'
-              ) : mode === 'in' ? (
-                'Sign in with the email you study with.'
               ) : (
-                'An email and a password. Nothing else.'
+                <>
+                  {mode === 'in' ? 'Sign in with the email you study with.' : 'An email and a password. Nothing else.'}{' '}
+                  {/* Before the address is asked for, so anyone can read what is kept first. */}
+                  <a className="wl-link" href="/privacy.html" target="_blank" rel="noopener">
+                    How your data is kept
+                  </a>
+                </>
               )}
             </p>
 

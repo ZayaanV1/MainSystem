@@ -262,6 +262,12 @@
   border-color: var(--flap-edge);
   border-radius: 1rem;
 }
+/* The chosen option in a switch sits on a grey key, not the accent capsule,
+   so its label takes the text colour. Outside the layer: the default label
+   colour comes from calendar.css, which is unlayered. */
+:is(:root[data-look='flap'], .look-flap) .style-opt[aria-checked='true']:not(.theme-mini:not(.look-flap) *) {
+  color: var(--text-hi);
+}
 /* Outside the layer: the capsule's pill corners come from a utility class. */
 :root[data-look='flap'] .nav-lit {
   border-radius: 0.625rem;
@@ -295,6 +301,7 @@
       border-radius: 0.5625rem;
     }
     .btn-primary:not(.theme-mini:not(.look-flap) *) {
+      color: var(--on-accent);
       background: var(--accent);
       box-shadow: inset 0 -2px 0 var(--flap-shade);
     }
