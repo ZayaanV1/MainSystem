@@ -1,0 +1,65 @@
+name: desktop
+
+# Builds the desktop shell for macOS and Windows and puts both on one rolling
+# release, tagged `desktop`, under fixed names. The welcome page links to
+# releases/download/desktop/Knot-mac.dmg and Knot-windows.msi, so those links
+# never need a version number. The shell loads the deployed site (see
+# src-tauri/src/main.rs), so it only needs rebuilding when the shell itself
+# changes: run this from the Actions tab, or push a desktop-v* tag.
+#
+# Not signed yet. macOS will say the app is from an unidentified developer
+# (right-click, Open) and Windows SmartScreen will ask before running it.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            asset: Knot-mac.dmg
+          - os: windows-latest
+            asset: Knot-windows.msi
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build (macOS, Apple silicon and Intel in one)
+        if: matrix.os == 'macos-latest'
+        run: |
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "${{ matrix.asset }}"
+
+      - name: Build (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          npx --yes @tauri-apps/cli@2 build --bundles msi
+          cp src-tauri/target/release/bundle/msi/*.msi "${{ matrix.asset }}"
+
+      - name: Put it on the desktop release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Both jobs may get here at once; whichever loses the create race just uploads.
+          gh release view desktop >/dev/null 2>&1 || gh release create desktop --title "Knot for desktop" --notes "Knot for macOS and Windows. The app opens the planner in its own window." || true
+          gh release upload desktop "${{ matrix.asset }}" --clobber

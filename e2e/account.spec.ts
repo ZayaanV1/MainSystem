@@ -4,7 +4,7 @@ import { test, expect, openToday, toSchedule } from './fixtures';
 test.describe('Signed out', () => {
   test('offers sign in, a new account and a password reset', async ({ page }) => {
     await page.goto('/?signedout');
-    await expect(page.getByRole('heading', { name: 'Knot', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Knott', level: 1 })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Sign in' })).toBeChecked();
     await page.getByRole('radio', { name: 'New account' }).check();
     await expect(page.getByRole('radio', { name: 'New account' })).toBeChecked();

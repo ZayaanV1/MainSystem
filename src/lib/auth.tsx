@@ -16,7 +16,7 @@ import { applyBadge } from './badge';
 /**
  * Auth.
  *
- * Email and password. A forgotten password is reset by an emailed link,
+ * Email and password, or Google. A forgotten password is reset by an emailed link,
  * which is rare enough for Supabase's built-in email. Not magic links: Supabase's built-in SMTP
  * is rate-limited to a handful of messages an hour, and being locked out of
  * your own planner because you signed in twice is precisely the kind of
@@ -37,6 +37,8 @@ interface AuthState {
   /** An email link that could not be used (expired, or used already). */
   linkError: string | null;
   signIn(email: string, password: string): Promise<{ error: string | null }>;
+  /** Leaves for Google; the session comes back through the address, read at start. */
+  signInWithGoogle(): Promise<{ error: string | null }>;
   requestReset(email: string): Promise<{ error: string | null }>;
   setNewPassword(password: string): Promise<{ error: string | null }>;
   dismissLinkError(): void;
@@ -96,6 +98,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     // Surfaced verbatim to the user, so the message says what happened rather
     // than apologising for it.
+    return { error: error ? error.message : null };
+  }, []);
+
+  /**
+   * Google sign-in, which also creates the account the first time.
+   *
+   * The session comes back in the address fragment, the same shape as an
+   * email link, so `readAuthLink` above signs it in. The desktop shell sends
+   * Google to the default browser (Google refuses embedded web views), so
+   * there the return address is the app's knot:// link, which the shell turns
+   * back into this page with the same fragment.
+   */
+  const signInWithGoogle = useCallback(async () => {
+    const desktop = '__KNOT_DESKTOP__' in window;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: desktop ? 'knot://auth' : `${window.location.origin}/` },
+    });
     return { error: error ? error.message : null };
   }, []);
 
@@ -191,13 +211,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       recovering,
       linkError,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       requestReset,
       setNewPassword,
       dismissLinkError,
     }),
-    [session, loading, recovering, linkError, signIn, signUp, signOut, requestReset, setNewPassword, dismissLinkError],
+    [session, loading, recovering, linkError, signIn, signInWithGoogle, signUp, signOut, requestReset, setNewPassword, dismissLinkError],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -21,3 +21,25 @@ describe('gmail', () => {
     expect(outsideTextInFront('', 'add it', 'list_work: []')).toBe(false);
   });
 });
+
+describe('finishing a Gmail link (Dec 2026 audit)', () => {
+  it('reads the code and state from the fragment, and nothing else', async () => {
+    const { readGmailReturn } = await import('./gmail');
+    expect(readGmailReturn('#gmail_code=4%2F0abc&gmail_state=u.1.mac')).toEqual({ code: '4/0abc', state: 'u.1.mac' });
+    expect(readGmailReturn('#gmail_code=abc')).toBeNull();
+    expect(readGmailReturn('#access_token=x&refresh_token=y')).toBeNull();
+    expect(readGmailReturn('')).toBeNull();
+  });
+});
+
+describe('a connected app\'s token', () => {
+  const jwt = (claims: object) => `h.${btoa(JSON.stringify(claims)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.s`;
+
+  it('is told from the app\'s own session by client_id alone', async () => {
+    const { isConnectedAppToken } = await import('../../supabase/functions/_shared/apptoken');
+    expect(isConnectedAppToken(jwt({ sub: 'u', client_id: 'claude' }))).toBe(true);
+    expect(isConnectedAppToken(jwt({ sub: 'u', role: 'authenticated' }))).toBe(false);
+    expect(isConnectedAppToken(jwt({ sub: 'u', client_id: '' }))).toBe(false);
+    expect(isConnectedAppToken('not a token')).toBe(false);
+  });
+});

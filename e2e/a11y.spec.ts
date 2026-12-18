@@ -9,7 +9,7 @@ const screens: { name: string; open: (page: import('@playwright/test').Page) => 
   { name: 'Courses and syllabus', open: async (p) => { await p.goto('/plan'); await expect(p.getByRole('heading', { name: 'Courses and syllabus' })).toBeVisible(); } },
   { name: 'Settings', open: async (p) => { await p.goto('/settings'); await expect(p.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible(); } },
   { name: 'Search', open: async (p) => { await p.goto('/search'); await expect(p.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible(); } },
-  { name: 'Sign in', open: async (p) => { await p.goto('/?signedout'); await expect(p.getByRole('heading', { name: 'Knot' })).toBeVisible(); } },
+  { name: 'Sign in', open: async (p) => { await p.goto('/?signedout'); await expect(p.getByRole('heading', { name: 'Knott' })).toBeVisible(); } },
   { name: 'First run', open: async (p) => { await p.goto('/?firstrun'); await expect(p.getByText('Step 1 of 6')).toBeVisible(); } },
   { name: 'How it works', open: async (p) => { await p.goto('/settings/help'); await expect(p.getByRole('heading', { name: 'How it works', level: 1 })).toBeVisible(); } },
   {

@@ -115,6 +115,8 @@ export default defineConfig({
         globIgnores: [
           '**/fonts/{Fraunces,IBMPlexMono,AtkinsonHyperlegible,Doto,Geist,GeistMono}-*.woff2',
           '**/fonts/{BricolageGrotesque,Archivo,JetBrainsMono,ZenKakuGothicNew,Poppins}-*.woff2',
+          // Only the signed-out welcome page uses it.
+          '**/fonts/InstrumentSerif-*.woff2',
         ],
       },
 

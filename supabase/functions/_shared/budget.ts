@@ -29,7 +29,7 @@
  * THREE LIMITS
  *
  * Per account for each kind, per account across the kinds that write text
- * (17 Dec 2026, migration 0061), and across every account on the shared key.
+ * (17 Dec 2026, migration 0063), and across every account on the shared key.
  * The per-kind limits alone let one account make about a hundred model calls
  * a day by using every path; the account total holds a busy day well under
  * that. Limits are per account, so many accounts add up; the shared ceiling is
@@ -162,7 +162,7 @@ export async function reserve(
     p_account_limit: accountTotal(),
     p_account_kinds: TOTAL_KINDS,
   });
-  // A database without migration 0061 has no function that takes the total.
+  // A database without migration 0063 has no function that takes the total.
   // Ask the way 0045 understands, so the per-kind limits still hold while the
   // migration and the deploy land in either order.
   if (error) ({ data, error } = await db.rpc('reserve_ai_use', args));

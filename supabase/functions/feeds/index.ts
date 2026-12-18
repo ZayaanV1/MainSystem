@@ -35,6 +35,7 @@ import {
   type MirrorRow,
 } from '../_shared/feedsync.ts';
 import { addDays, todayKey } from '../_shared/time.ts';
+import { isConnectedAppToken } from '../_shared/apptoken.ts';
 
 const env = (k: string): string => Deno.env.get(k) ?? '';
 
@@ -663,6 +664,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const { data: userData, error: userError } = await admin.auth.getUser(authHeader.slice(7));
   if (userError || !userData?.user) return json({ error: 'not authorised' }, 401);
+  // Subscribing makes the server fetch an address; a connected app has no such grant.
+  if (isConnectedAppToken(authHeader.slice(7))) return json({ error: 'not authorised' }, 403);
   const userId = userData.user.id;
 
   const read = await readBody(

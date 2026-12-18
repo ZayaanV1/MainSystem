@@ -334,6 +334,7 @@ export function Today({
           onOpenDay={onOpenDay}
           onOpenCourse={onOpenCourse}
           onOpenSchedule={onOpenSchedule}
+          onChanged={() => void reload()}
           sized={sized}
           onUndoable={setUndoable}
         />
@@ -456,6 +457,9 @@ export function Today({
               sized={sized}
               assistOn={assistOn}
               menu={menuButton}
+              onOpenDay={onOpenDay}
+              onOpenCourse={onOpenCourse}
+              onChanged={() => void reload()}
             />
           </Suspense>
           {askingTime && (

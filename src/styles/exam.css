@@ -1,0 +1,330 @@
+/* =============================================================================
+   The exam overlay (components/ExamSheet.tsx), drawn as an exam-hall slip.
+
+   A printed docket rather than a stack of cards: one display-scale countdown,
+   a ruled DAY / TIME / ROOM strip like the timetable pinned outside the hall,
+   numbered topics, the study plan on a hairline axis with a stop per session
+   (after the "Product Storyline" timeline on 21st.dev), and the breakdown as
+   bars whose length is the fact. No pills, no bordered tiles: hairlines
+   separate everything, as on paper.
+   ========================================================================== */
+
+.xs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.xs-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-low);
+}
+
+/* ------------------------------------------------------------ countdown -- */
+
+.xs-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  color: var(--text-hi);
+}
+
+.xs-count b {
+  font-size: clamp(3.5rem, 9vw, 4.75rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.xs-count span {
+  font-size: 1rem;
+  color: var(--text-mid);
+}
+
+/* -------------------------------------------------------------- docket --- */
+
+.xs-docket {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  border-block: 1px solid var(--ink-600);
+}
+
+.xs-docket > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 1.25rem 0.75rem 0;
+}
+
+.xs-docket > div + div {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--ink-600);
+}
+
+.xs-docket strong {
+  font-weight: 500;
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------- links --- */
+
+.xs-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.xs-link {
+  color: var(--text-mid);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-600);
+  text-underline-offset: 0.3em;
+  transition: color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+.xs-link:hover,
+.xs-link:focus-visible {
+  color: var(--text-hi);
+  text-decoration-color: var(--accent);
+}
+
+/* A whole-width ruled line, for the one thing to do next. */
+.xs-rule-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.9rem;
+  border-block: 1px solid var(--ink-600);
+  color: var(--text-hi);
+  font-weight: 500;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.xs-rule-btn:hover:not(:disabled),
+.xs-rule-btn:focus-visible {
+  border-color: var(--accent);
+}
+
+.xs-rule-btn i {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.xs-rule-btn:disabled {
+  color: var(--text-low);
+}
+
+/* -------------------------------------------------------------- topics --- */
+
+.xs-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.xs-topics li {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  align-items: center;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--ink-600);
+}
+
+.xs-topics li > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-low);
+  font-variant-numeric: tabular-nums;
+}
+
+.xs-topics input {
+  width: 100%;
+  background: transparent;
+  color: var(--text-hi);
+  outline: none;
+}
+
+.xs-topics input::placeholder {
+  color: var(--text-low);
+}
+
+.xs-x {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-low);
+  font-size: 1.1rem;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.xs-x:hover,
+.xs-x:focus-visible {
+  color: var(--text-hi);
+}
+
+/* ---------------------------------------------------------- study plan --- */
+
+.xs-axis {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The axis itself: one hairline through every stop. */
+.xs-axis::before {
+  content: '';
+  position: absolute;
+  top: 1.1rem;
+  bottom: 1.1rem;
+  left: 3.75rem;
+  width: 1px;
+  background: var(--ink-600);
+}
+
+.xs-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem 1.5rem 1fr;
+  column-gap: 0.75rem;
+  align-items: start;
+  padding-block: 0.6rem;
+}
+
+.xs-t {
+  padding-top: 0.15rem;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text-mid);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The stop's dot: filled when the session is kept (or done), hollow when not.
+   In the plan it is the toggle itself. */
+.xs-dot {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.15rem;
+}
+
+.xs-dot::after {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-mid);
+  background: var(--ink-900);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.xs-dot[aria-pressed='true']::after,
+.xs-dot[data-on]::after {
+  background: var(--text-hi);
+  border-color: var(--text-hi);
+}
+
+.xs-dot[data-done]::after {
+  background: var(--t-done);
+  border-color: var(--t-done);
+}
+
+.xs-stop[data-dropped] .xs-what,
+.xs-stop[data-done] .xs-what {
+  color: var(--text-low);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-600);
+}
+
+.xs-what {
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: var(--text-hi);
+  outline: none;
+  font-weight: 500;
+}
+
+.xs-what:focus {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.3em;
+}
+
+/* The exam is the last stop, in ember. */
+.xs-stop[data-exam] .xs-t,
+.xs-stop[data-exam] .xs-what {
+  color: var(--accent);
+}
+
+.xs-stop[data-exam] .xs-dot::after {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ----------------------------------------------------------- breakdown --- */
+
+.xs-gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1.5rem 2rem;
+}
+
+.xs-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.xs-gauge b {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.xs-gauge b small {
+  font-size: 1rem;
+  color: var(--text-low);
+  letter-spacing: 0;
+}
+
+/* A bar whose length is the share; segmented when it counts sessions. */
+.xs-bar {
+  display: flex;
+  gap: 3px;
+  height: 4px;
+}
+
+.xs-bar > i {
+  flex: 1;
+  background: var(--ink-600);
+}
+
+.xs-bar > i[data-on] {
+  background: var(--text-hi);
+}
+
+.xs-share {
+  height: 4px;
+  background: var(--ink-600);
+}
+
+.xs-share > i {
+  display: block;
+  height: 100%;
+  background: var(--text-hi);
+}

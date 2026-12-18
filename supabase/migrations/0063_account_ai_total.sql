@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0061_account_ai_total.sql — one daily total per account, across every kind
+-- 0063_account_ai_total.sql — one daily total per account, across every kind
 -- of model call, beside the per-kind limits (17 Dec 2026).
 --
 -- WHY

@@ -14,7 +14,7 @@ import {
   type WidgetSize,
   type WidgetType,
 } from '../../lib/board';
-import type { Assignment, TodayData } from '../../lib/planner';
+import type { Assignment, PlannerEvent, TodayData } from '../../lib/planner';
 import { capture, loadWeightedWork } from '../../lib/planner';
 import type { ChecklistItem } from '../../lib/checklist';
 import { loadGoals, updateGoal, type Goal } from '../../lib/goals';
@@ -25,6 +25,7 @@ import { EASE, haptic, restorePage } from '../../lib/motion';
 import { announce } from '../../lib/announce';
 import type { DayKey } from '../../lib/time';
 import { SheetPresence } from '../Sheet';
+import { ExamSheet } from '../ExamSheet';
 import { Button } from '../Button';
 import { type Term, type WidgetContext } from './widgets';
 import { WidgetFrame } from './WidgetFrame';
@@ -73,6 +74,8 @@ export interface BoardProps {
   onOpenDay: (day: DayKey) => void;
   onOpenCourse: (id: string) => void;
   onOpenSchedule: () => void;
+  /** After the board writes something Today shows elsewhere (an exam's prep sessions). */
+  onChanged?: () => void;
   sized: (minutes: number | null) => number | null;
   onUndoable: (u: { message: string; undo: () => void }) => void;
 }
@@ -196,6 +199,8 @@ export function Board(props: BoardProps) {
     [],
   );
 
+  const [exam, setExam] = useState<PlannerEvent | null>(null);
+
   const ctx = useMemo<WidgetContext>(
     () => ({
       userId,
@@ -212,6 +217,7 @@ export function Board(props: BoardProps) {
       onFinish: props.onFinish,
       onOpen: props.onOpen,
       onOpenDay: props.onOpenDay,
+      onOpenExam: setExam,
       onOpenCourse: props.onOpenCourse,
       onOpenSchedule: props.onOpenSchedule,
       sized: props.sized,
@@ -668,6 +674,25 @@ export function Board(props: BoardProps) {
               cell={grid.current ? parseFloat(getComputedStyle(grid.current).gridTemplateColumns.split(' ')[0]) || 80 : 80}
             />
           </Suspense>
+        )}
+      </SheetPresence>
+      <SheetPresence>
+        {exam && (
+          <ExamSheet
+            exam={exam}
+            course={data?.courses.find((c) => c.id === exam.course_id)}
+            userId={userId}
+            onClose={() => setExam(null)}
+            onOpenCourse={(id) => {
+              setExam(null);
+              props.onOpenCourse(id);
+            }}
+            onOpenDay={(day) => {
+              setExam(null);
+              props.onOpenDay(day);
+            }}
+            onChanged={props.onChanged}
+          />
         )}
       </SheetPresence>
     </section>

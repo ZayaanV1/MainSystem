@@ -76,7 +76,7 @@ describe('reserve', () => {
   });
 });
 
-describe('the account total (0061)', () => {
+describe('the account total (0063)', () => {
   it('asks for the total across the kinds that write text', async () => {
     const seen: Record<string, unknown>[] = [];
     const db = {

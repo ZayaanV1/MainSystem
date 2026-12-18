@@ -124,7 +124,31 @@ export async function getCache<T>(key: string): Promise<CacheHit<T> | null> {
  * signed in next on the same device, which is a data-crossing bug wearing the
  * costume of a performance feature.
  */
+/**
+ * What one account leaves in localStorage that the next person on the same
+ * device must not see: the day's briefing, recent searches and opens, the
+ * board's layout and a running focus session (which names the work). Device
+ * choices (theme, appearance, calendar style) stay, as they are the device's.
+ */
+const ACCOUNT_KEYS = ['planner.recent', 'planner.board', 'planner.focus'];
+const ACCOUNT_PREFIXES = ['planner.briefing:'];
+
+export function clearAccountStorage(storage: Pick<Storage, 'length' | 'key' | 'removeItem'> = localStorage): void {
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && (ACCOUNT_KEYS.includes(k) || ACCOUNT_PREFIXES.some((p) => k.startsWith(p)))) doomed.push(k);
+    }
+    for (const k of doomed) storage.removeItem(k);
+  } catch {
+    /* storage unavailable: there is nothing in it to leak */
+  }
+}
+
 export async function clearCache(): Promise<void> {
+  // First and synchronous: it does not depend on IndexedDB opening.
+  clearAccountStorage();
   const database = await db();
   if (!database) return;
   try {

@@ -3,7 +3,8 @@ import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { SectionHead } from '../components/SectionHead';
 import { SheetPresence } from '../components/Sheet';
-import { ExamPrep } from './ExamPrep';
+import { ExamSheet } from '../components/ExamSheet';
+import { isExamEvent } from '../lib/examPrep';
 import { LessonSheet } from './LessonSheet';
 import {
   EMPTY_PAGE,
@@ -112,12 +113,13 @@ export function CoursePage({
 
           <SheetPresence>
             {prepFor && (
-              <ExamPrep
+              <ExamSheet
                 exam={prepFor}
                 course={course}
                 userId={userId}
+                full
                 onClose={() => setPrepFor(null)}
-                onAdded={() => {
+                onChanged={() => {
                   setRevision((n) => n + 1);
                   onChanged?.();
                 }}
@@ -280,14 +282,14 @@ function ComingUp({
                   {body}
                 </button>
               );
-            // An exam or presentation still ahead can be planned for.
-            const preppable = i.kind === 'event' && onPrep && (i.e.kind === 'exam' || i.e.kind === 'presentation') && localDayKey(when) > today;
+            // An exam or presentation opens its overlay: details, topics and a prep plan.
+            const preppable = i.kind === 'event' && onPrep && isExamEvent(i.e);
             return (
               <div key={i.id} className="mat-row course-row">
                 {body}
                 {preppable && (
                   <Button variant="secondary" size="sm" onClick={() => onPrep(i.e)}>
-                    Plan prep
+                    Details
                   </Button>
                 )}
               </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ageLabel } from './readcache';
+import { ageLabel, clearAccountStorage } from './readcache';
 
 /**
  * The cache's user-facing half.
@@ -34,5 +34,26 @@ describe('ageLabel', () => {
     // A device whose clock corrects itself backwards would otherwise produce
     // "-3 minutes ago", which reads as a bug in the data rather than the clock.
     expect(ageLabel(at, at - 60_000)).toBe('a moment ago');
+  });
+});
+
+describe('clearAccountStorage', () => {
+  it('removes what one account left and keeps the device\'s own choices', () => {
+    const m = new Map<string, string>([
+      ['planner.briefing:2026-12-16', 'Two things due'],
+      ['planner.briefing:2026-12-17', 'One thing due'],
+      ['planner.recent', '[]'],
+      ['planner.board', '[]'],
+      ['planner.focus', '{}'],
+      ['planner.theme', 'dark'],
+      ['planner.calendarStyle', 'rail'],
+    ]);
+    const storage = {
+      get length() { return m.size; },
+      key: (i: number) => [...m.keys()][i] ?? null,
+      removeItem: (k: string) => void m.delete(k),
+    };
+    clearAccountStorage(storage);
+    expect([...m.keys()].sort()).toEqual(['planner.calendarStyle', 'planner.theme']);
   });
 });

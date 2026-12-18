@@ -397,8 +397,14 @@ export async function loadToday(today: DayKey = todayKey()): Promise<TodayData> 
    *
    * `failed.length === 9` (every read) rather than `> 0` for exactly that reason.
    */
-  if (failed.length === 9) {
-    const hit = await getCache<TodayData>(`today:${today}`);
+  // The cache is keyed by account as well as day, so a day stored by one
+  // account is never served to another on the same device, even if a sign-out
+  // never ran (a session that simply expired).
+  const { data: who } = await supabase.auth.getSession();
+  const cacheKey = who.session ? `today:${who.session.user.id}:${today}` : null;
+
+  if (failed.length === 9 && cacheKey) {
+    const hit = await getCache<TodayData>(cacheKey);
     if (hit) return { ...hit.value, failed: [], cachedAt: hit.at, loadedAt: hit.at };
   }
 
@@ -425,7 +431,7 @@ export async function loadToday(today: DayKey = todayKey()): Promise<TodayData> 
 
   // Only a complete day is worth keeping. Caching a partial one would mean a
   // later offline open served a day with a section silently missing from it.
-  if (failed.length === 0) void putCache(`today:${today}`, result);
+  if (failed.length === 0 && cacheKey) void putCache(cacheKey, result);
 
   return result;
 }
@@ -1202,6 +1208,11 @@ export interface WeightedEvent {
  */
 export async function setEventMark(id: string, grade: number | null): Promise<void> {
   await enqueue('events', 'update', { grade_percent: grade }, { id });
+}
+
+/** What an exam covers (0062), typed by hand. Queued like any other write. */
+export async function setEventTopics(id: string, topics: string[]): Promise<void> {
+  await enqueue('events', 'update', { topics: topics.map((t) => t.trim()).filter(Boolean) }, { id });
 }
 
 /* ============================================================================

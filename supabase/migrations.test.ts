@@ -48,6 +48,12 @@ const PLATFORM_STUB = `
   language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 
+  -- The whole claim set, as Supabase exposes it. Only client_id is ever set
+  -- here: it is what tells a connected app's token from the app's own.
+  create or replace function auth.jwt() returns jsonb
+  language sql stable
+  as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+
   create role authenticated;
   create role anon;
   create role service_role;
@@ -202,6 +208,14 @@ async function asUser<T>(uid: string, fn: () => Promise<T>): Promise<T> {
   } finally {
     await db.exec('rollback');
   }
+}
+
+/** As asUser, but holding a token issued to a connected app (it carries client_id). */
+async function asApp<T>(uid: string, fn: () => Promise<T>): Promise<T> {
+  return asUser(uid, async () => {
+    await db.exec(`select set_config('request.jwt.claims', '{"sub":"${uid}","client_id":"claude-test"}', true);`);
+    return fn();
+  });
 }
 
 beforeAll(async () => {
@@ -1530,7 +1544,7 @@ describe('the AI budget reserves a slot in one step (0045)', () => {
   });
 });
 
-describe('an account has one daily total across kinds (0061)', () => {
+describe('an account has one daily total across kinds (0063)', () => {
   const U = '77777777-7777-7777-7777-000000000003';
   const OTHER = '77777777-7777-7777-7777-000000000004';
   const day = '2026-12-17';
@@ -1608,6 +1622,81 @@ describe('sharing Abood with a connected app (0054)', () => {
       expect(f.rows[0].source).toBe('claude');
       const m = await db.query<{ content: string }>(`select content from public.chat_messages where user_id = '${USER_A}' and via = 'telegram' order by created_at desc limit 1`);
       expect(m.rows[0].content).toBe('yo\n\nit worked');
+    });
+  });
+});
+
+describe('a connected app\'s token is held to the consent page (0061)', () => {
+  it('cannot delete the account, though the app itself can', async () => {
+    await expect(asApp(USER_A, () => db.query(`select public.delete_own_account()`))).rejects.toThrow(/connected app/);
+    // Rolled back by asUser, so the account is still there for later tests.
+    await asUser(USER_A, async () => {
+      await db.query(`select public.delete_own_account()`);
+      expect((await db.query(`select 1 from public.app_settings`)).rows).toHaveLength(0);
+    });
+  });
+
+  it('reads Abood\'s memory and conversation only while sharing is on', async () => {
+    await db.exec(`
+      insert into public.memory_facts (user_id, fact, source) values ('${USER_A}', 'Has a cat called Miso.', 'app');
+      insert into public.chat_messages (user_id, role, content) values ('${USER_A}', 'user', 'hey');
+    `);
+    try {
+      await asApp(USER_A, async () => {
+        expect((await db.query(`select 1 from public.memory_facts`)).rows).toHaveLength(0);
+        expect((await db.query(`select 1 from public.chat_messages`)).rows).toHaveLength(0);
+      });
+      await asUser(USER_A, async () => {
+        expect((await db.query(`select 1 from public.memory_facts`)).rows.length).toBeGreaterThan(0);
+        expect((await db.query(`select 1 from public.chat_messages`)).rows.length).toBeGreaterThan(0);
+      });
+      await db.exec(`update public.app_settings set share_abood = true where user_id = '${USER_A}'`);
+      await asApp(USER_A, async () => {
+        expect((await db.query(`select 1 from public.memory_facts`)).rows.length).toBeGreaterThan(0);
+        expect((await db.query(`select 1 from public.chat_messages`)).rows.length).toBeGreaterThan(0);
+      });
+    } finally {
+      await db.exec(`
+        update public.app_settings set share_abood = false where user_id = '${USER_A}';
+        delete from public.memory_facts where user_id = '${USER_A}';
+        delete from public.chat_messages where user_id = '${USER_A}';
+      `);
+    }
+  });
+
+  it('cannot switch sharing on, or touch keys, but can still change the plan', async () => {
+    await expect(asApp(USER_A, () => db.query(`update public.app_settings set share_abood = true where user_id = '${USER_A}'`))).rejects.toThrow(/cannot change/);
+    await expect(asApp(USER_A, () => db.query(`update public.app_settings set gemini_api_key = 'x' where user_id = '${USER_A}'`))).rejects.toThrow(/cannot change/);
+    await asApp(USER_A, () => db.query(`update public.app_settings set digest_hour = 7 where user_id = '${USER_A}'`));
+    await asUser(USER_A, () => db.query(`update public.app_settings set share_abood = true where user_id = '${USER_A}'`));
+  });
+
+  it('cannot write a chat row, or forget a memory', async () => {
+    await expect(asApp(USER_A, () => db.query(`insert into public.chat_messages (user_id, role, content) values ('${USER_A}', 'assistant', 'yes?')`))).rejects.toThrow(/row-level security/);
+    await db.exec(`insert into public.memory_facts (user_id, fact, source) values ('${USER_A}', 'Plays the cello badly.', 'app')`);
+    try {
+      await db.exec(`update public.app_settings set share_abood = true where user_id = '${USER_A}'`);
+      await asApp(USER_A, async () => {
+        await db.query(`delete from public.memory_facts where user_id = '${USER_A}'`);
+        expect((await db.query(`select 1 from public.memory_facts`)).rows).toHaveLength(1);
+      });
+    } finally {
+      await db.exec(`
+        update public.app_settings set share_abood = false where user_id = '${USER_A}';
+        delete from public.memory_facts where user_id = '${USER_A}';
+      `);
+    }
+  });
+
+  it('cannot open a new door to Abood or a new place for the digest', async () => {
+    await expect(asApp(USER_A, () => db.query(`insert into public.telegram_link_codes (code, user_id) values ('abcdefghijklmnopqrst', '${USER_A}')`))).rejects.toThrow(/row-level security/);
+    await expect(asApp(USER_A, () => db.query(`insert into public.notification_channels (user_id, kind, config) values ('${USER_A}', 'telegram', '{"chat_id":"1"}')`))).rejects.toThrow(/row-level security/);
+    await expect(asApp(USER_A, () => db.query(`select public.issue_bridge_token()`))).rejects.toThrow(/connected app/);
+    await expect(asApp(USER_A, () => db.query(`select public.issue_share_token()`))).rejects.toThrow(/connected app/);
+    // The app's own session still makes each of them.
+    await asUser(USER_A, async () => {
+      await db.query(`insert into public.telegram_link_codes (code, user_id) values ('abcdefghijklmnopqrst', '${USER_A}')`);
+      await db.query(`select public.issue_bridge_token()`);
     });
   });
 });
