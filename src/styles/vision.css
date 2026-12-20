@@ -1291,23 +1291,32 @@
 }
 
 .v-primary {
+  /* The same keycap as .btn-primary (material.css): one flat face, a lit
+     top edge and a deeper lower lip. It was a glowing gradient pill. */
   height: 2.375rem;
-  border-radius: var(--r-pill);
+  border-radius: min(var(--r-pill), 0.4375rem);
   padding-inline: 1.1rem;
-  background: linear-gradient(180deg, var(--button-lit, var(--accent-lit)), var(--button, var(--accent)));
+  background: var(--button, var(--accent));
   color: var(--on-button, var(--on-accent));
   font-size: 0.75rem;
   font-weight: 600;
   box-shadow:
     inset 0 0 0 1px var(--button-rim, transparent),
-    var(--button-shadow, var(--shadow-ember));
+    inset 0 1px 0 var(--specular),
+    inset 0 -2px 0 var(--button-deep, var(--accent-deep)),
+    0 1px 0 var(--shadow-drop);
   transition:
-    transform 220ms var(--v-ease),
+    transform 180ms var(--ease-out),
+    filter 160ms var(--ease-out),
     opacity 200ms;
 }
 
 .v-primary:active {
-  transform: scale(0.96);
+  transform: scale(0.965);
+  box-shadow:
+    inset 0 0 0 1px var(--button-rim, transparent),
+    inset 0 1px 0 var(--specular),
+    inset 0 -1px 0 var(--button-deep, var(--accent-deep));
 }
 
 .v-primary:disabled {
@@ -1316,7 +1325,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .v-primary:not(:disabled):hover {
-    transform: scale(1.04);
+    filter: brightness(1.07);
   }
 }
 
@@ -1444,13 +1453,24 @@
 }
 
 .v-chip {
-  border-radius: var(--r-pill);
-  padding: 0.125rem 0.5rem;
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  /* A state set as type, not a candy pill: a short rule and a tracked label
+     in the state's colour (19 Dec 2026). The words still carry it alone. */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   color: var(--tone);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   white-space: nowrap;
+}
+
+.v-chip::before {
+  content: '';
+  width: 0.875rem;
+  height: 1.5px;
+  background: currentColor;
 }
 
 .v-track {
@@ -1728,21 +1748,8 @@
 
 /* ---- checklist and goal ---- */
 
-.v-check .tick-pills {
+.v-check .tick-ledger {
   margin-top: 0.75rem;
-  padding-inline: 0;
-  /* A phone scrolls its pills sideways; a card this narrow wraps them, and a
-     long label wraps inside its pill rather than running past the card. */
-  flex-wrap: wrap;
-  overflow: visible;
-}
-
-.v-check .tick-pill {
-  max-width: 100%;
-  flex-shrink: 1;
-  padding-block: 0.375rem;
-  white-space: normal;
-  text-align: left;
 }
 
 .v-goal-body {
@@ -2134,10 +2141,21 @@
 /* The top bar's search: a way into the command palette, not a second search. */
 .v-search {
   width: min(22rem, 26vw);
+  /* A command line, not a pill. It keeps its glass so it stays legible over
+     the wallpaper (19 Dec 2026). */
+  border-radius: min(var(--r-pill), 0.5rem);
   color: var(--text-low);
 }
 
-.v-search span {
+/* "/" is the real shortcut into search (useHotkeys), so the prompt mark is
+   true as well as decorative. */
+.v-search-caret {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.v-search-open > span {
   flex: 1;
   text-align: left;
 }
@@ -2223,12 +2241,25 @@ button.v-pill {
 }
 
 .v-search kbd {
-  border-radius: var(--r-tight);
-  padding: 0.125rem 0.4rem;
-  background: var(--tag-surface);
-  color: var(--text-low);
+  display: inline-flex;
+  gap: 0.1875rem;
   font: inherit;
+}
+
+/* Keycaps: a face with a darker lower lip, the same object as a primary button. */
+.v-search kbd span {
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.25rem;
+  background: var(--tag-surface);
+  box-shadow:
+    inset 0 1px 0 var(--specular),
+    inset 0 -1px 0 var(--shadow-drop);
+  color: var(--text-mid);
   font-size: 0.6875rem;
+  font-weight: 600;
 }
 
 /* The first run over the wallpaper. Its headings and paragraphs sit on the

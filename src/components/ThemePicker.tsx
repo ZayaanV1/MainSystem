@@ -97,26 +97,28 @@ export function ThemePicker({ userId }: { userId: string }) {
         ))}
       </div>
 
-      {/* Swatches rather than seventeen miniatures: the theme cards above
-          already show the material, and a swatch is enough to tell schemes
-          apart. A tap still previews the whole app (11 Dec 2026). */}
+      {/* A paint-chip fan deck rather than a grid of bordered tiles (19 Dec
+          2026). Each strip IS its scheme: it carries the scheme's own class,
+          so its accent, second accent, ground and display face come from
+          tokens.css, and the name is printed in that face. A tap still
+          previews the whole app (11 Dec 2026). */}
       <p className="kicker mt-4">Colour scheme</p>
-      <div className="scheme-grid" role="radiogroup" aria-label="Colour scheme">
+      <div className="scheme-fan" role="radiogroup" aria-label="Colour scheme">
         {SKINS.map((s) => (
           <button
             key={s.id}
             type="button"
             role="radio"
             aria-checked={shown.skin === s.id}
+            aria-label={s.name}
             data-saved={prefs.skin === s.id || undefined}
-            className="scheme-chip"
+            className={`scheme-strip skin-${s.id} mode-${mode}`}
             onClick={(e) => choose({ skin: s.id, look: shown.look }, e.currentTarget)}
           >
-            <span aria-hidden className={`scheme-dot skin-${s.id} mode-${mode}`}>
-              <i />
-              <i />
-            </span>
-            {s.name}
+            <i />
+            <i />
+            <i />
+            <em aria-hidden>{s.name}</em>
           </button>
         ))}
       </div>
