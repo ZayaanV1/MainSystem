@@ -360,9 +360,9 @@ export function Today({
           {data === null ? (
             // Loading is not empty: no invitation to add while the list is
             // still on its way.
-            <div aria-hidden className="tick-pills">
-              <span className="tick-pill skeleton-wait w-36" />
-              <span className="tick-pill skeleton-wait w-28" />
+            <div aria-hidden className="tick-ledger">
+              <span className="tick-row skeleton-wait w-36" />
+              <span className="tick-row skeleton-wait w-28" />
             </div>
           ) : (
             <TickPills

@@ -127,7 +127,7 @@ export default defineConfig({
       manifest: {
         name: 'Knott',
         short_name: 'Knott',
-        description: 'Personal planner',
+        description: 'A student planner that opens on the one thing to do next.',
         lang: 'en-CA',
 
         // No browser chrome once installed to the home screen.

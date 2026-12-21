@@ -68,6 +68,9 @@
       box-shadow: var(--riso-reg) var(--riso-reg) 0 var(--riso-2-line);
     }
     .btn-secondary:not(.theme-mini:not(.look-riso) *) {
+      /* Riso keeps its second-ink slab, not the glass look's ledger rule. */
+      color: var(--on-accent-2);
+      text-decoration: none;
       background: var(--riso-2);
       box-shadow: var(--riso-reg) var(--riso-reg) 0 var(--riso-1);
     }

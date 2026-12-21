@@ -306,6 +306,9 @@
       box-shadow: inset 0 -2px 0 var(--flap-shade);
     }
     .btn-secondary:not(.theme-mini:not(.look-flap) *) {
+      /* A flap keeps its slab, not the glass look's ledger rule. */
+      color: var(--on-accent-2);
+      text-decoration: none;
       background: var(--accent-2);
       box-shadow: inset 0 -2px 0 var(--flap-shade);
     }

@@ -15,9 +15,11 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
  * may never state a status — the moment a deadline is orange, the rule stops
  * being learnable.
  *
- * `secondary` is phthalo, the second brand colour. It is deliberately a fill
- * rather than an outline, because the app has a lot of two-action screens and
- * an outlined secondary next to a filled primary reads as disabled.
+ * `secondary` is text on a phthalo rule: a ledger action, not a second
+ * filled slab. An outline beside a filled primary read as disabled and a
+ * second fill read as the stock AI-kit pair (19 Dec 2026); a rule reads as
+ * an action and leaves the primary as the only object on the screen. The
+ * Dot matrix, Riso and Split-flap looks keep a filled slab of their own.
  *
  * There is still no destructive variant, because there is still no colour for
  * one. Pure red does not exist in this app, and borrowing --t-overdue for a

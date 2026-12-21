@@ -110,11 +110,12 @@ export function VisionIsland({
     >
       <div className="v-pill v-search">
         <button type="button" className="v-search-open" onClick={onPalette} aria-keyshortcuts="Meta+K Control+K">
-          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.35-4.35" />
-          </svg>
+          <b aria-hidden className="v-search-caret">/</b>
           <span>Search work, classes, courses</span>
-          <kbd aria-hidden>⌘K</kbd>
+          <kbd aria-hidden>
+            <span>⌘</span>
+            <span>K</span>
+          </kbd>
         </button>
         {/* For touch and keyboards: hover is a mouse's way in, this is everyone else's. */}
         <button

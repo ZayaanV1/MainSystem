@@ -35,9 +35,10 @@ export function TickPills({
   onAdd: () => void;
 }) {
   return (
-    <div className="tick-pills" role="group" aria-label="Checklist">
+    <div className="tick-ledger" role="group" aria-label="Checklist">
       {items.length === 0 ? (
-        <button type="button" className="tick-pill tick-pill-quiet" onClick={onAdd}>
+        <button type="button" className="tick-row tick-row-quiet" onClick={onAdd}>
+          <span aria-hidden className="tick" />
           Add something you do every day
         </button>
       ) : (
@@ -47,11 +48,12 @@ export function TickPills({
           ))}
           <button
             type="button"
-            className="tick-pill tick-pill-quiet"
+            className="tick-row tick-row-quiet"
             onClick={onOpenList}
             aria-label="Open the checklist to edit it, add to it or fill in a day"
           >
-            Edit
+            <span aria-hidden className="tick" />
+            Edit the list
           </button>
         </>
       )}
@@ -81,7 +83,7 @@ function Pill({ item, done, onToggle }: { item: ChecklistItem; done: boolean; on
   return (
     <button
       type="button"
-      className="tick-pill"
+      className="tick-row"
       aria-pressed={done}
       onClick={() => {
         if (!done) haptic();
@@ -104,7 +106,7 @@ function Pill({ item, done, onToggle }: { item: ChecklistItem; done: boolean; on
         )}
       </span>
       <span className={done ? 'text-text-mid line-through decoration-text-low' : undefined}>{item.title}</span>
-      {meta && <span className={`tick-pill-meta ${refill.needsRefill ? 'text-t-critical' : ''}`}>{meta}</span>}
+      {meta && <span className={`tick-row-meta ${refill.needsRefill ? 'text-t-critical' : ''}`}>{meta}</span>}
     </button>
   );
 }

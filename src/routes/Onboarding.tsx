@@ -638,9 +638,9 @@ function Daily({
       <div className="firstrun-preview">
         <span className="kicker">On Today</span>
         {selected.length ? (
-          <div className="tick-pills firstrun-pills">
+          <div className="tick-ledger">
             {selected.map((t) => (
-              <span key={t} className="tick-pill enter-fade">
+              <span key={t} className="tick-row enter-fade">
                 <span className="tick" />
                 {t}
               </span>
@@ -720,9 +720,9 @@ function Done({ courses, deadlines, daily, courseId }: { courses: Course[]; dead
         </div>
         <span className="well firstrun-today-capture">Capture anything</span>
         {daily.length > 0 && (
-          <div className="tick-pills firstrun-pills">
+          <div className="tick-ledger">
             {daily.map((t) => (
-              <span key={t} className="tick-pill">
+              <span key={t} className="tick-row">
                 <span className="tick" />
                 {t}
               </span>
