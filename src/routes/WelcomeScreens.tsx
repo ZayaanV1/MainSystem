@@ -43,6 +43,7 @@ export function PublicFooter() {
         <a href="/">Knott</a>
         <a href="/notch">Notch</a>
         <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
       </div>
       <KnotWordmark className="sc-foot-mark" weight={5} />
     </footer>
