@@ -118,6 +118,13 @@ describe('plan', () => {
     expect(localDayKey(new Date(r.placed[0].starts_at), TZ) >= '2026-11-16').toBe(true);
   });
 
+  it('keeps exam sessions on their own days, and ignores a start day later than the due date', () => {
+    const days = ['2026-11-11', '2026-11-14', '2026-11-17'];
+    const r = plan(input({ work: days.map((d) => work(d, d, 60, { start_after: d })) }));
+    expect(r.placed.map((p) => localDayKey(new Date(p.starts_at), TZ)).sort()).toEqual(days);
+    expect(plan(input({ work: [work('w', '2026-11-12', 60, { start_after: '2026-11-16' })] })).atRisk).toEqual([]);
+  });
+
   it('counts done and kept blocks as progress and plans only the rest', () => {
     const blocks = [
       { id: 'd', assignment_id: 'w', starts_at: at('2026-11-08', 10).toISOString(), minutes: 60, state: 'done' as const, pinned: false, done_minutes: 45 },

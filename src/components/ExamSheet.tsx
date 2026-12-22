@@ -139,6 +139,8 @@ export function ExamSheet({
         due_at: assignmentDueAt(r.day, null),
         due_has_time: false,
         effort_minutes: r.effort_minutes,
+        // Or autoplan packs every session into the first free days.
+        start_after: r.day,
       });
     }
     // Sent before re-reading, or the list reads a plan half-written. Offline,

@@ -205,7 +205,9 @@ export function plan(input: PlanInput): PlanResult {
     const remaining = ceil5(w.effort_minutes * input.factor) - (progress.get(w.id) ?? 0);
     if (remaining <= 0) continue;
     const deadline = dated ? Math.min(due as number, horizonEnd) : horizonEnd;
-    const notBefore = w.start_after ? Math.max(earliest, wallClockToUTC(w.start_after, 0, 0, 0, tz).getTime()) : earliest;
+    const after = w.start_after ? wallClockToUTC(w.start_after, 0, 0, 0, tz).getTime() : 0;
+    // Work moved to a due date before its start day would otherwise get no time at all.
+    const notBefore = dated && after >= (due as number) ? earliest : Math.max(earliest, after);
     jobs.push({ w, remaining, deadline, dated, notBefore, slack: freeBetween(notBefore, deadline) - remaining });
   }
 
