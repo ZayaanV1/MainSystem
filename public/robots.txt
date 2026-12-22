@@ -1,10 +1,11 @@
-# Knott: the welcome page, the Notch page and the privacy page are public.
+# Knott: the welcome page, the Notch page, and the privacy and terms pages are public.
 # Everything else is behind a sign-in. The scripts, fonts and pictures are
 # allowed because the public pages are drawn with them.
 User-agent: *
 Allow: /$
 Allow: /notch
 Allow: /privacy.html
+Allow: /terms.html
 Allow: /assets/
 Allow: /fonts/
 Allow: /icons/
