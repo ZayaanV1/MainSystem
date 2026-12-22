@@ -536,6 +536,8 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
     </>
   );
 
+  // On a desk the Settings heading is still on screen beside it.
+  const Title = desk ? 'h2' : 'h1';
   const pageView = open && (
     <>
       {(!desk || open.parent) && (
@@ -546,7 +548,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
           {open.parent ? pages[open.parent].title : 'Settings'}
         </button>
       )}
-      <h1 className="page-title mb-2 px-4">{open.title}</h1>
+      <Title className="page-title mb-2 px-4">{open.title}</Title>
       {open.lede ? <p className="type-body mb-8 max-w-prose px-4 text-text-mid">{open.lede}</p> : <div className="mb-4" />}
       <div className="px-4">{open.body}</div>
     </>

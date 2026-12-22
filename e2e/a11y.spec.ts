@@ -77,10 +77,10 @@ for (const look of ['glass', 'dots'] as const) {
   }
 }
 
-test('a new account starts on the Glass theme in Dusk', async ({ page }) => {
+test('a new account starts on the Glass theme in Velvet', async ({ page }) => {
   await openToday(page, '?skin=default');
   await expect(page.locator('html')).toHaveAttribute('data-look', 'glass');
-  await expect(page.locator('html')).toHaveAttribute('data-skin', 'vision');
+  await expect(page.locator('html')).toHaveAttribute('data-skin', 'velvet');
 });
 
 // The first run sits over the wallpaper in Glass, with its headings on the

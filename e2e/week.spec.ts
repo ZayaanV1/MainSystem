@@ -33,7 +33,7 @@ test.describe('Schedule', () => {
   test('Month shows how much is due each day', async ({ page }) => {
     await page.goto('/month');
     await expect(page.getByRole('heading', { name: 'October 2026', level: 1 })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Wed, Oct 14, 5 due' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Wed, Oct 14, 2 due, 3 events' })).toBeVisible();
   });
 });
 

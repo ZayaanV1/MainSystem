@@ -49,7 +49,7 @@ test('the first run can be skipped through the guide to Today', async ({ page })
 test('export downloads every table as JSON', async ({ page }) => {
   await page.goto('/settings/data');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export JSON' }).click();
+  await page.getByRole('button', { name: 'JSON', exact: true }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^life-planner-.*\.json$/);
   const body = JSON.parse(await (await file.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));
