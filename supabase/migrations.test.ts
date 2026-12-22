@@ -1663,3 +1663,23 @@ describe('a connected app\'s token is held to the consent page (0061)', () => {
     });
   });
 });
+
+describe('one study block per piece of work per start time (0066)', () => {
+  it('skips a second copy of the same block, as a replan racing another does', async () => {
+    const WORK = 'aaaaaaaa-0066-4000-8000-000000000001';
+    await db.exec(`insert into public.assignments (id, user_id, title) values ('${WORK}', '${USER_A}', 'Lab 7 report')`);
+    try {
+      const add = `insert into public.planned_blocks (user_id, assignment_id, starts_at, minutes)
+                   values ('${USER_A}', '${WORK}', '2026-12-23T15:00:00Z', 60)
+                   on conflict (user_id, assignment_id, starts_at) do nothing`;
+      await db.exec(add);
+      await db.exec(add);
+      expect((await db.query(`select 1 from public.planned_blocks where assignment_id = '${WORK}'`)).rows).toHaveLength(1);
+      await expect(
+        db.exec(`insert into public.planned_blocks (user_id, assignment_id, starts_at, minutes) values ('${USER_A}', '${WORK}', '2026-12-23T15:00:00Z', 30)`),
+      ).rejects.toThrow(/planned_blocks_once/);
+    } finally {
+      await db.exec(`delete from public.assignments where id = '${WORK}'`);
+    }
+  });
+});
