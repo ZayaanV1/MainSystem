@@ -2435,11 +2435,13 @@ Deliberately not built: the prototype's Heavy and Light ink switch, and load
 dots on Schedule's week strip, which keeps its bars (neutral for every day
 but today, as everywhere).
 
+### Texting work to Abood, and courses from calendars — Dec 2026 (branch `abood-steps-and-calendar-courses`, not merged)
 
-### Knott standout features — 17 Dec 2026 (branch `knott-standout-features`, not merged)
-
-The first three recommendations of the competitor comparison, on a branch for
-the owner's yes. No migrations.
+Two of the competitor comparison's first three recommendations, moved off the
+17 Dec branch `knott-standout-features` (PR #2) onto main as it stood on
+22 Dec. The third, exam prep that grows toward the exam, conflicts with main's
+own exam work (the overlay and "Exam sessions stay on their own days") and
+stays on PR #2. No migrations.
 - **Text in work, get it planned.** Abood's add_work takes `steps` (up to 8,
   each 5 to 240 min) saved as subtasks; with no estimate of their own the sum
   of fully sized steps becomes the estimate. After a turn that added or
@@ -2448,13 +2450,6 @@ the owner's yes. No migrations.
   ("no estimate, so no study time is booked") or what does not fit before it is
   due (`_shared/booking.ts`). The times come from `planned_blocks`, never from
   the model.
-- **Exam prep that grows toward the exam** (`_shared/examPrep.ts`). Sessions at
-  10, 7, 4, 2 and 1 days out, longer as the exam nears and scaled by its
-  weight; each is work due when the exam starts with `start_after` its own day,
-  so Autoplan books it then and books a missed one again before the exam. The
-  practice exam runs the exam's length and is pinned at the exam's own time of
-  day when that slot, with a ten-minute buffer, is clear. Abood and the
-  connector get `plan_exam_prep`.
 - **Courses and deadlines from the calendars** (`lib/courseImport.ts`,
   Settings > Calendars, "Add courses and deadlines from these"). Upcoming
   subscribed-calendar events name courses by code; codes the planner does not
