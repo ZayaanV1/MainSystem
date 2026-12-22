@@ -1,4 +1,4 @@
-import { addDays, localDayKey, todayKey, wallClockToUTC, type DayKey } from './time';
+import { addDays, localDayKey, todayKey, type DayKey } from './time';
 
 /**
  * Bulk deadline entry.
@@ -399,48 +399,8 @@ export function parseBulk(
     .map((l) => parseLine(l, courses, today));
 }
 
-/**
- * Turns a confirmed row into the timestamp to store.
- *
- * The default time depends on what the row IS, which is easy to get wrong by
- * sharing one rule:
- *
- *   An assignment with no time is due at the END of its day. "Due Friday"
- *   means by the end of Friday, and storing midnight makes it look overdue
- *   for the entire day it is actually due.
- *
- *   An event with no time STARTS at the beginning of its day. An all-day exam
- *   stored at 23:59 sorts below everything else on the day it happens, and
- *   would make a T-1 reminder fire on the wrong evening.
- */
-export function dueTimestamp(row: ParsedRow, timezone?: string): string | null {
-  if (!row.dueDay) return null;
-
-  const fallback: [number, number] = row.kind === 'event' ? [0, 0] : [23, 59];
-  const [h, m] = row.dueTime ? row.dueTime.split(':').map(Number) : fallback;
-
-  return wallClockToUTC(row.dueDay, h, m, 0, timezone).toISOString();
-}
-
-/** A short human summary of a parse, for the preview header. */
-export function summarise(rows: ParsedRow[]): string {
-  const usable = rows.filter((r) => r.usable);
-  const events = usable.filter((r) => r.kind === 'event').length;
-  const assignments = usable.length - events;
-  const undated = usable.filter((r) => !r.dueDay).length;
-
-  const parts: string[] = [];
-  if (assignments) parts.push(`${assignments} assignment${assignments === 1 ? '' : 's'}`);
-  if (events) parts.push(`${events} event${events === 1 ? '' : 's'}`);
-  if (!parts.length) return 'Nothing to add.';
-
-  let s = parts.join(' and ');
-  if (undated) s += `, ${undated} without a date`;
-  return `${s}.`;
-}
-
 /** Days between today and a parsed date, for sanity-checking a paste. */
-export function looksFarOff(row: ParsedRow, today: DayKey = todayKey()): boolean {
+export function looksFarOff(row: Pick<ParsedRow, 'dueDay'>, today: DayKey = todayKey()): boolean {
   if (!row.dueDay) return false;
   return row.dueDay > addDays(today, 400) || row.dueDay < localDayKey(new Date(0));
 }

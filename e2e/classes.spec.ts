@@ -36,13 +36,18 @@ async function addLecture(page: Page) {
   await expect(sheet).toBeHidden();
 }
 
+/** The lecture in Courses' week: one entry for each day it meets. */
+const listed = (page: Page) => page.getByRole('button', { name: /^MATH 205 Lecture 10:30 – 11:45 a\.m\. H-535$/ });
+
 /** Month's own page. Screens stay mounted, so a bare `main` would also find Courses. */
 const month = (page: Page) =>
   page.getByRole('main').filter({ has: page.getByRole('heading', { level: 1, name: /^(October|November) 2026$/ }) });
 
 /** A day in Month, opened, from the month it is in. */
 async function openDay(page: Page, label: RegExp, nextMonth = false) {
-  await tab(page, 'Month').click();
+  // On a phone, Month is behind More.
+  if (!(await tab(page, 'Month').isVisible())) await tab(page, 'More').click();
+  await page.getByRole('button', { name: 'Month', exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByRole('heading', { name: 'October 2026', level: 1 })).toBeVisible();
   if (nextMonth) {
     await page.getByRole('button', { name: 'Next month' }).click();
@@ -90,9 +95,8 @@ test('a class needs a day and an end after its start', async ({ page }) => {
 test('an added class is on Today, Schedule and Month, at its time on both sides of the change', async ({ page }) => {
   await addLecture(page);
 
-  // Listed under Your classes.
-  const listed = page.getByRole('button', { name: /^MATH 205 Lecture Mon, Wed · 10:30 – 11:45 a\.m\. · H-535/ });
-  await expect(listed).toBeVisible();
+  // In the week on Courses, on each of its days.
+  await expect(listed(page)).toHaveCount(2);
 
   // Today, Wednesday at 10: the 10:30 lecture is the next class, on the board.
   await tab(page, 'Today').click();
@@ -110,7 +114,7 @@ test('an added class is on Today, Schedule and Month, at its time on both sides 
 
 test('changing it from a day moves only the later sessions', async ({ page }) => {
   await addLecture(page);
-  await page.getByRole('button', { name: /^MATH 205 Lecture Mon, Wed/ }).click();
+  await listed(page).first().click();
   const sheet = page.getByRole('dialog', { name: 'MATH 205 Lecture' });
 
   // Half an hour later from Mon 26 Oct: six move, the six before stay.
@@ -131,7 +135,7 @@ test('changing it from a day moves only the later sessions', async ({ page }) =>
 
 test('ending it removes the sessions after the last one', async ({ page }) => {
   await addLecture(page);
-  await page.getByRole('button', { name: /^MATH 205 Lecture Mon, Wed/ }).click();
+  await listed(page).first().click();
   const sheet = page.getByRole('dialog', { name: 'MATH 205 Lecture' });
   await sheet.getByRole('button', { name: 'End it' }).click();
   await sheet.getByLabel('Last class').fill('2026-10-21');
@@ -140,7 +144,10 @@ test('ending it removes the sessions after the last one', async ({ page }) => {
   await sheet.getByRole('button', { name: 'End the class' }).click();
   await expect(sheet).toBeHidden();
 
-  await expect(page.getByRole('button', { name: /^MATH 205 Lecture .*3 to go · until Wed, Oct 21$/ })).toBeVisible();
+  await listed(page).first().click();
+  await expect(sheet.getByLabel('Last class')).toHaveValue('2026-10-21');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
   await openDay(page, /^Mon, Nov 2, /, true);
   await expect(month(page).getByText('Nothing due.')).toBeVisible();
   await expect(month(page).getByText('MATH 205 Lecture')).toHaveCount(0);
@@ -148,7 +155,7 @@ test('ending it removes the sessions after the last one', async ({ page }) => {
 
 test('deleting it removes what is still to come and keeps what happened', async ({ page }) => {
   await addLecture(page);
-  await page.getByRole('button', { name: /^MATH 205 Lecture Mon, Wed/ }).click();
+  await listed(page).first().click();
   const sheet = page.getByRole('dialog', { name: 'MATH 205 Lecture' });
   await sheet.getByRole('button', { name: 'Delete it' }).click();
   // Nine from 10:30 today on; three already happened and stay unless asked.
@@ -156,7 +163,7 @@ test('deleting it removes what is still to come and keeps what happened', async 
   await expect(sheet.locator('.class-diff')).toContainText('3already happened, kept on the calendar');
   await sheet.getByRole('button', { name: 'Delete the class and 9 sessions' }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole('button', { name: /^MATH 205 Lecture Mon, Wed/ })).toHaveCount(0);
+  await expect(listed(page)).toHaveCount(0);
 
   await tab(page, 'Today').click();
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();

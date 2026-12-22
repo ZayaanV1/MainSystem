@@ -10,6 +10,13 @@ import { validateSyllabus } from '../../supabase/functions/_shared/syllabus';
 const item = (o: Record<string, unknown>) => ({ title: 'Assignment 1', kind: 'assignment', ...o });
 
 describe('validateSyllabus', () => {
+  it('keeps the quoted line, and drops one too long to be a line', () => {
+    const line = (source_line: unknown) => validateSyllabus({ items: [item({ source_line })] }).items[0].source_line;
+    expect(line(' Midterm: October 21 at 18:00 ')).toBe('Midterm: October 21 at 18:00');
+    expect(line('x'.repeat(301))).toBeNull();
+    expect(line(7)).toBeNull();
+  });
+
   it('keeps a fully stated deliverable', () => {
     const r = validateSyllabus({
       items: [item({ title: 'Midterm', kind: 'exam', due_date: '2026-10-15', due_time: '18:00', weight_percent: 25 })],
@@ -20,6 +27,7 @@ describe('validateSyllabus', () => {
       due_date: '2026-10-15',
       due_time: '18:00',
       weight_percent: 25,
+      source_line: null,
     });
   });
 

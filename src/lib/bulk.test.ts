@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dueTimestamp, parseBulk, parseLine, summarise, type CourseRef } from './bulk';
+import { parseBulk, parseLine, type CourseRef } from './bulk';
 
 /**
  * The bulk importer's job is to make a semester's deadlines enterable in one
@@ -258,47 +258,5 @@ Read the whole book
 
   it('drops blank lines', () => {
     expect(parseBulk('\n\n  \nEssay, Sep 20\n\n', COURSES, TODAY)).toHaveLength(1);
-  });
-
-  it('summarises what is about to be added', () => {
-    expect(summarise(parseBulk(paste, COURSES, TODAY))).toBe(
-      '4 assignments and 1 event, 1 without a date.',
-    );
-  });
-
-  it('says plainly when there is nothing to add', () => {
-    expect(summarise([])).toBe('Nothing to add.');
-  });
-});
-
-describe('dueTimestamp', () => {
-  it('stores an undated row as null', () => {
-    expect(dueTimestamp(one('Read the book'))).toBeNull();
-  });
-
-  it('defaults an assignment to the END of its day', () => {
-    // Storing midnight would make "due Friday" look overdue for all of Friday.
-    expect(dueTimestamp(one('Essay, Sep 20'))).toBe('2026-09-21T03:59:00.000Z'); // 23:59 EDT
-  });
-
-  it('defaults an EVENT to the start of its day instead', () => {
-    // An all-day exam stored at 23:59 sorts below everything else on the day
-    // it happens, and a T-1 reminder would fire on the wrong evening.
-    const exam = one('Midterm exam, Oct 15');
-    expect(exam.kind).toBe('event');
-    expect(dueTimestamp(exam)).toBe('2026-10-15T04:00:00.000Z'); // 00:00 EDT
-  });
-
-  it('still honours an explicit time on an event', () => {
-    expect(dueTimestamp(one('Midterm exam, Oct 15, 2pm'))).toBe('2026-10-15T18:00:00.000Z');
-  });
-
-  it('honours an explicit time', () => {
-    expect(dueTimestamp(one('Essay, Sep 20, 5pm'))).toBe('2026-09-20T21:00:00.000Z');
-  });
-
-  it('is correct on the far side of the fall-back', () => {
-    // 20 Nov is EST, so 23:59 local is 04:59Z the next day.
-    expect(dueTimestamp(one('Essay, Nov 20'))).toBe('2026-11-21T04:59:00.000Z');
   });
 });

@@ -9,6 +9,19 @@
    ------------------------------------------------------------------------ */
 
 @layer components {
+  /* The form beside the dates it makes, one column on a phone. */
+  .class-cols {
+    display: grid;
+    gap: 1rem 2.5rem;
+    align-items: start;
+  }
+
+  @media (width >= 64rem) {
+    .class-cols {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
   /* The name, with the course's code fixed in front of it: "COEN 231" is part
      of what is saved, so it sits inside the well rather than above it. */
   .class-name {

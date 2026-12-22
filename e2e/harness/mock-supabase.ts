@@ -235,7 +235,7 @@ class Query {
     const rows = db[this.table];
     if (this.op === 'insert' || this.op === 'upsert') {
       const list = (Array.isArray(this.payload) ? this.payload : [this.payload]).map((p: any) => ({
-        id: p.id ?? crypto.randomUUID(), user_id: USER, created_at: new Date().toISOString(), ...p,
+        id: p.id ?? crypto.randomUUID(), user_id: USER, created_at: new Date().toISOString(), ...(this.table === 'assignment_series' && { active: true }), ...p,
       }));
       const key = this.op === 'upsert' ? this.conflict : 'id';
       for (const r of list) {
@@ -417,10 +417,10 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         ok: true,
         warnings: [],
         items: [
-          { title: 'Problem set 1', kind: 'assignment', due_date: d(2), due_time: '23:59', weight_percent: 5 },
-          { title: 'Lab 1 report', kind: 'assignment', due_date: d(6), due_time: null, weight_percent: 7.5 },
-          { title: 'Midterm', kind: 'exam', due_date: d(16), due_time: '18:00', weight_percent: 25 },
-          { title: 'Term project', kind: 'assignment', due_date: null, due_time: null, weight_percent: 20 },
+          { title: 'Problem set 1', kind: 'assignment', due_date: d(2), due_time: '23:59', weight_percent: 5, source_line: 'Problem set 1 (5%) due Oct 16' },
+          { title: 'Lab 1 report', kind: 'assignment', due_date: d(6), due_time: null, weight_percent: 7.5, source_line: 'Lab 1 report 7.5%' },
+          { title: 'Midterm', kind: 'exam', due_date: d(16), due_time: '18:00', weight_percent: 25, source_line: 'Midterm 25% Oct 30 6 p.m.' },
+          { title: 'Term project', kind: 'assignment', due_date: null, due_time: null, weight_percent: 20, source_line: 'Term project 20%, date TBD' },
         ],
       });
     }

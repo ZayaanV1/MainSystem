@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { courseVar, type Assignment, type Course } from '../lib/planner';
 import { rowWhen } from '../lib/rowWhen';
 import { urgencyFor } from '../lib/urgency';
@@ -40,6 +40,7 @@ export function CourseFolders({
   onOpen,
   onOpenWork,
   onAdd,
+  under,
 }: {
   courses: Course[];
   /** Undefined while the day is still loading, so nothing reads as new. */
@@ -47,6 +48,8 @@ export function CourseFolders({
   onOpen: (id: string) => void;
   onOpenWork?: (id: string) => void;
   onAdd?: (courseId: string) => void;
+  /** Shown below a course's folder. */
+  under?: (course: Course) => ReactNode;
 }) {
   // One folder at a time stays open on a tap; a tap anywhere else closes it.
   const [pinned, setPinned] = useState<string | null>(null);
@@ -85,8 +88,8 @@ export function CourseFolders({
         const u = urgencyFor(due, { now });
         const cards = open.slice(0, CARDS);
         return (
+          <div key={c.id}>
           <Folder
-            key={c.id}
             course={c}
             // Soonest at the front of the fan, so it is the one read first.
             cards={cards.reverse()}
@@ -101,6 +104,8 @@ export function CourseFolders({
             onOpenWork={onOpenWork}
             onAdd={onAdd && (() => onAdd(c.id))}
           />
+          {under?.(c)}
+          </div>
         );
       })}
     </div>

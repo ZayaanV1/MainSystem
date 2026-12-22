@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
-import { Card } from '../components/Card';
 import { Field } from '../components/Field';
-import { Sheet } from '../components/Sheet';
+import { CourseOptions } from './DeadlineCheck';
 import { createSeries, type Course, type SeriesFields } from '../lib/planner';
-import { seriesDays, describeSeries, MAX_INSTANCES } from '../../supabase/functions/_shared/series';
-import { todayKey, formatDay } from '../lib/time';
+import { seriesDays, MAX_INSTANCES } from '../../supabase/functions/_shared/series';
+import { todayKey, formatDay, isoWeekday, type DayKey } from '../lib/time';
 
 /**
  * Setting up a weekly lab.
@@ -38,14 +37,14 @@ const WEEKDAYS = [
 ];
 
 interface RepeatingWorkProps {
-  open: boolean;
-  onClose: () => void;
+  onBack: () => void;
   userId: string;
   courses: Course[];
-  onCreated: () => void;
+  onCreated: (message: string) => void;
 }
 
-export function RepeatingWork({ open, onClose, userId, courses, onCreated }: RepeatingWorkProps) {
+export function RepeatingWork({ onBack, userId, courses, onCreated }: RepeatingWorkProps) {
+  const ids = { course: useId(), every: useId(), days: useId() };
   const [fields, setFields] = useState<SeriesFields>(() => ({
     title: '',
     course_id: null,
@@ -63,6 +62,7 @@ export function RepeatingWork({ open, onClose, userId, courses, onCreated }: Rep
   }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [custom, setCustom] = useState(false);
 
   const set = <K extends keyof SeriesFields>(key: K, value: SeriesFields[K]) =>
     setFields((f) => ({ ...f, [key]: value }));
@@ -101,114 +101,100 @@ export function RepeatingWork({ open, onClose, userId, courses, onCreated }: Rep
       setError(result.error);
       return;
     }
-    onCreated();
-    onClose();
+    onCreated(`${days.length} ${days.length === 1 ? 'item' : 'items'} added for ${fields.title.trim()}.`);
   }
 
+  const every = fields.recurrence === 'weekdays' ? 'week' : fields.interval_days === 14 && !custom ? 'two' : 'days';
+  const worth = Math.round(days.length * (fields.weight_percent ?? 0) * 10) / 10;
+
   return (
-    <Sheet open={open} onClose={onClose} title="Repeating work">
-      <div className="flex flex-col gap-4">
-        <Field
-          label="What is it"
-          value={fields.title}
-          onChange={(e) => set('title', e.target.value)}
-          placeholder="Assembly lab"
-          hint="Each one gets this name and its own date."
-        />
-
-        <label className="flex flex-col gap-1">
-          <span className="type-label text-text-mid">Course</span>
-          <select
-            value={fields.course_id ?? ''}
-            onChange={(e) => set('course_id', e.target.value || null)}
-            className="well w-auto px-3 type-body text-text-hi"
-          >
-            <option value="">No course</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code ?? c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="flex flex-col gap-2">
-          <span className="type-label text-text-mid">How often</span>
-          <div className="flex gap-2">
-            {(['weekdays', 'interval'] as const).map((r) => (
-              <Button
-                key={r}
-                variant={fields.recurrence === r ? 'primary' : 'quiet'}
-                size="sm"
-                onClick={() => set('recurrence', r)}
-              >
-                {r === 'weekdays' ? 'On certain days' : 'Every N days'}
-              </Button>
-            ))}
-          </div>
+    <>
+      <header className="plan-head">
+        <div>
+          <h1 className="page-title">Add repeating work</h1>
+          <p className="type-body text-text-mid">Set the pattern once. Each one gets its own date.</p>
         </div>
+      </header>
 
-        {fields.recurrence === 'weekdays' ? (
-          <div className="flex flex-wrap gap-2">
-            {WEEKDAYS.map((d) => {
-              const on = fields.weekdays.includes(d.iso);
-              return (
-                <Button
-                  key={d.iso}
-                  variant={on ? 'primary' : 'quiet'}
-                  size="sm"
-                  aria-pressed={on}
-                  onClick={() =>
-                    set(
-                      'weekdays',
-                      on
-                        ? fields.weekdays.filter((w) => w !== d.iso)
-                        : [...fields.weekdays, d.iso],
-                    )
-                  }
-                >
-                  {d.label}
-                </Button>
-              );
-            })}
+      <div className="check-grid check-form">
+        <div className="form-grid">
+          <div className="form-full">
+            <Field label="Name" value={fields.title} onChange={(e) => set('title', e.target.value)} placeholder="Assembly lab" />
           </div>
-        ) : (
-          <Field
-            label="Every how many days"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={fields.interval_days ?? ''}
-            onChange={(e) => set('interval_days', Number(e.target.value) || null)}
-            hint="14 for a biweekly lab."
-          />
-        )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label="First one"
-            type="date"
-            value={fields.anchor_day}
-            onChange={(e) => set('anchor_day', e.target.value)}
-          />
-          <Field
-            label="Until"
-            type="date"
-            value={fields.until_day}
-            onChange={(e) => set('until_day', e.target.value)}
-          />
-        </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor={ids.course} className="kicker">
+              Course
+            </label>
+            <select id={ids.course} value={fields.course_id ?? ''} onChange={(e) => set('course_id', e.target.value || null)} className="well type-body">
+              <CourseOptions courses={courses} />
+            </select>
+          </div>
 
-        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-2">
+            <label htmlFor={ids.every} className="kicker">
+              Repeats
+            </label>
+            <select
+              id={ids.every}
+              value={every}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCustom(v === 'days');
+                setFields((f) => ({
+                  ...f,
+                  recurrence: v === 'week' ? 'weekdays' : 'interval',
+                  interval_days: v === 'two' ? 14 : f.interval_days,
+                }));
+              }}
+              className="well type-body"
+            >
+              <option value="week">Every week</option>
+              <option value="two">Every two weeks</option>
+              <option value="days">Every few days</option>
+            </select>
+          </div>
+
+          {every === 'week' && (
+            <div className="form-full">
+              <span id={ids.days} className="kicker">
+                On
+              </span>
+              <div className="day-row" role="group" aria-labelledby={ids.days}>
+                {WEEKDAYS.map((d) => {
+                  const on = fields.weekdays.includes(d.iso);
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => set('weekdays', on ? fields.weekdays.filter((w) => w !== d.iso) : [...fields.weekdays, d.iso])}
+                    >
+                      {d.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {every === 'days' && (
+            <div className="form-full">
+              <Field
+                label="Days between each"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={fields.interval_days ?? ''}
+                onChange={(e) => set('interval_days', Number(e.target.value) || null)}
+              />
+            </div>
+          )}
+
+          <Field label="First one" type="date" value={fields.anchor_day} onChange={(e) => set('anchor_day', e.target.value)} />
+          <Field label="Until" type="date" value={fields.until_day} onChange={(e) => set('until_day', e.target.value)} />
+          <Field label="Due time, if any" type="time" value={fields.due_time ?? ''} onChange={(e) => set('due_time', e.target.value || null)} />
           <Field
-            label="Due time"
-            type="time"
-            value={fields.due_time ?? ''}
-            onChange={(e) => set('due_time', e.target.value || null)}
-            hint="Optional."
-          />
-          <Field
-            label="Each worth"
+            label="Worth, each (%)"
             type="number"
             inputMode="decimal"
             min={0}
@@ -216,70 +202,80 @@ export function RepeatingWork({ open, onClose, userId, courses, onCreated }: Rep
             step="0.5"
             value={fields.weight_percent ?? ''}
             onChange={(e) => set('weight_percent', Number(e.target.value) || null)}
-            hint="% of the grade"
           />
         </div>
 
-        {/*
-          The preview. Every date, before anything is written — rule 6 applies
-          to a pattern exactly as it does to an extracted syllabus, and a
-          recurrence you cannot check is one you will not trust enough to rely
-          on.
-        */}
-        <Card className="p-4">
-          {days.length === 0 ? (
-            <p className="type-note text-text-mid">
-              {fields.recurrence === 'weekdays' && fields.weekdays.length === 0
-                ? 'Pick at least one day.'
-                : 'Nothing falls in that range yet.'}
+        {/* Every date, before anything is written. Rule 6 applies to a
+            pattern exactly as it does to an extracted syllabus. */}
+        <section>
+          <h2 className="plan-h2" aria-live="polite">
+            {days.length > 0
+              ? `${days.length} ${days.length === 1 ? 'date' : 'dates'}, ${formatDay(days[0])}${days.length > 1 ? ` to ${formatDay(days[days.length - 1])}` : ''}`
+              : fields.recurrence === 'weekdays' && fields.weekdays.length === 0
+                ? 'Pick at least one day'
+                : 'Nothing falls in that range yet'}
+          </h2>
+          {truncated && (
+            <p className="mt-3 type-note text-t-urgent">
+              That is the most this can make at once, so it stops short of {formatDay(fields.until_day)}. Narrow the
+              pattern or bring the end date in, or extend it later from Every week.
             </p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <span className="type-label text-text-hi">
-                {describeSeries({ id: 'p', active: true, ...fields })} &middot;{' '}
-                {days.length} {days.length === 1 ? 'piece of work' : 'pieces of work'}
-              </span>
-              <span className="type-note text-text-mid">
-                {formatDay(days[0])}
-                {days.length > 1 && ` to ${formatDay(days[days.length - 1])}`}
-              </span>
-              {truncated && (
-                <span className="type-note text-t-urgent">
-                  That is the most this can make at once, so it stops short of{' '}
-                  {formatDay(fields.until_day)}. Narrow the pattern or bring the
-                  end date in — or add the rest later from the list of patterns.
-                </span>
-              )}
-              <div className="flex flex-wrap gap-1">
-                {days.slice(0, 12).map((d) => (
-                  <span key={d} className="tag type-caption">
-                    {d.slice(5)}
-                  </span>
-                ))}
-                {days.length > 12 && (
-                  <span className="tag type-caption">+{days.length - 12} more</span>
-                )}
-              </div>
-            </div>
           )}
-        </Card>
-
-        {error && (
-          <p role="alert" className="type-note text-t-critical">
-            {error} Nothing was added.
-          </p>
-        )}
-
-        <div className="flex gap-2">
-          <Button variant="primary" disabled={!ready || saving} onClick={() => void save()}>
-            {saving ? 'Adding' : `Add ${days.length || ''} ${days.length === 1 ? 'item' : 'items'}`}
-          </Button>
-          <Button variant="quiet" onClick={onClose}>
-            Cancel
-          </Button>
-        </div>
+          <Months days={days} />
+        </section>
       </div>
-    </Sheet>
+
+      {error && (
+        <p role="alert" className="mt-4 type-note text-t-critical">
+          {error} Nothing was added.
+        </p>
+      )}
+
+      <div className="check-foot">
+        <p className="type-body text-text-mid">
+          {worth > 0 && (
+            <>
+              <b>{worth}%</b> of the grade in total
+            </>
+          )}
+        </p>
+        <Button variant="secondary" onClick={onBack}>
+          Back
+        </Button>
+        <Button variant="primary" disabled={!ready || saving} onClick={() => void save()}>
+          {saving ? 'Adding' : days.length ? `Add ${days.length} ${days.length === 1 ? 'item' : 'items'}` : 'Add items'}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** The dates on the months they fall in. The heading above says the same in words. */
+function Months({ days }: { days: DayKey[] }) {
+  const on = new Set(days);
+  const months = [...new Set(days.map((d) => d.slice(0, 7)))];
+  return (
+    <div className="months" aria-hidden>
+      {months.map((m) => {
+        const [y, n] = m.split('-').map(Number);
+        const name = new Date(Date.UTC(y, n - 1, 1)).toLocaleDateString('en-CA', { month: 'long', timeZone: 'UTC' });
+        return (
+          <div key={m}>
+            <h3>{name}</h3>
+            <div className="month-days">
+              {Array.from({ length: new Date(Date.UTC(y, n, 0)).getUTCDate() }, (_, i) => {
+                const day = `${m}-${String(i + 1).padStart(2, '0')}`;
+                return (
+                  <span key={day} data-on={on.has(day) || undefined} style={i === 0 ? { gridColumnStart: isoWeekday(day) } : undefined}>
+                    {i + 1}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
