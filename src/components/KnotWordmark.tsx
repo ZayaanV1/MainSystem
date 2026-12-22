@@ -5,7 +5,7 @@
  * N-O. Drawn here so it needs no font file or licence, and so it is the same
  * in every theme. It strokes in currentColor.
  */
-const VIEWBOX = '-6 0 348 100';
+const VIEWBOX = '-6 0 344 100';
 const STROKES = [
   'M6 12 V90 M0 12 H8',
   'M6 60 L46 13 Q48 10 53 11',
@@ -16,8 +16,8 @@ const STROKES = [
   'M131 89 H183',
   'M198 22 V12 H260 V22',
   'M229 12 V90',
-  'M270 22 V12 H332 V22',
-  'M301 12 V90',
+  'M272 22 V12 H334 V22',
+  'M303 12 V90',
 ];
 /** The raised O: cx, cy, rx, ry. */
 const O = [157, 44, 27, 32] as const;

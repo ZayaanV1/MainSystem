@@ -421,10 +421,14 @@ function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; l
                 </>
               ) : stage === 'reset' ? (
                 'An email with a link to set a new one.'
-              ) : mode === 'in' ? (
-                'Sign in with the email you study with.'
               ) : (
-                'You only need an email and a password.'
+                <>
+                  {mode === 'in' ? 'Sign in with the email you study with.' : 'You only need an email and a password.'}{' '}
+                  {/* Before the address is asked for, so anyone can read what is kept first. */}
+                  <a className="wl-link" href="/privacy.html" target="_blank" rel="noopener">
+                    How your data is kept
+                  </a>
+                </>
               )}
             </p>
 
