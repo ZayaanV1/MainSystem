@@ -147,10 +147,9 @@ export function SignIn() {
 
       <section id="product" className="sc-sec">
         <div className="sc-wrap sc-split sc-lead">
-          <h2 className="sc-h2">Open Knott and the first screen tells you what to do next.</h2>
+          <h2 className="sc-h2">Paste a course outline and get your week.</h2>
           <p className="sc-lede">
-            Today puts your next deadline beside your next class, and shows the work Knott has fitted into the time between
-            them.
+            Knott reads the dates, asks you to check them, and finds time for the work around your classes.
           </p>
         </div>
         <ProductWindow />
@@ -421,10 +420,14 @@ function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; l
                 </>
               ) : stage === 'reset' ? (
                 'An email with a link to set a new one.'
-              ) : mode === 'in' ? (
-                'Sign in with the email you study with.'
               ) : (
-                'You only need an email and a password.'
+                <>
+                  {mode === 'in' ? 'Sign in with the email you study with.' : 'You only need an email and a password.'}{' '}
+                  {/* Before the address is asked for, so anyone can read what is kept first. */}
+                  <a className="wl-link" href="/privacy.html" target="_blank" rel="noopener">
+                    How your data is kept
+                  </a>
+                </>
               )}
             </p>
 

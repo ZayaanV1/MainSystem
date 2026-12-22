@@ -26,11 +26,15 @@
  * number across all of them would either starve the frequent ones or fail to
  * constrain anything.
  *
- * TWO LIMITS
+ * THREE LIMITS
  *
- * Per account, and across every account on the shared key. Limits are per
- * account, so many accounts add up; the shared ceiling is the one guard
- * against a flood of sign-ups spending the pool before real people can.
+ * Per account for each kind, per account across the kinds that write text
+ * (17 Dec 2026, migration 0063), and across every account on the shared key.
+ * The per-kind limits alone let one account make about a hundred model calls
+ * a day by using every path; the account total holds a busy day well under
+ * that. Limits are per account, so many accounts add up; the shared ceiling is
+ * the one guard against a flood of sign-ups spending the pool before real
+ * people can.
  *
  * WHO IS EXEMPT
  *
@@ -95,6 +99,22 @@ export function globalCaps(): Record<AiKind, number> {
   ) as Record<AiKind, number>;
 }
 
+/**
+ * The kinds that count toward an account's daily total: every call that has a
+ * model write text. Embeddings are cheap and the calendar fetch is not a model
+ * call, so both keep only their own limits.
+ */
+export const TOTAL_KINDS: readonly AiKind[] = ['chat', 'summary', 'breakdown', 'syllabus', 'guide', 'lesson'];
+
+/**
+ * One account's model calls in a day, across TOTAL_KINDS. Sized for a busy day
+ * of real use (forty questions and the briefings around them) and well under
+ * the hundred the per-kind limits add up to.
+ */
+export function accountTotal(): number {
+  return envNumber('ACCOUNT_AI_CALLS_PER_DAY', 60);
+}
+
 export interface Reservation {
   allowed: boolean;
   /** Calls left after this one, when it is allowed. */
@@ -130,16 +150,27 @@ export async function reserve(
   // Paying its own way, so the shared reserve is irrelevant and nothing is counted.
   if (ownKey) return { allowed: true, remaining: Number.POSITIVE_INFINITY, limit, held: false };
 
-  const { data, error } = await db.rpc('reserve_ai_use', {
+  const args = {
     p_user_id: userId,
     p_local_day: localDay,
     p_kind: kind,
     p_limit: limit,
     p_global_limit: globalCaps()[kind],
+  };
+  let { data, error } = await db.rpc('reserve_ai_use', {
+    ...args,
+    p_account_limit: accountTotal(),
+    p_account_kinds: TOTAL_KINDS,
   });
+  // A database without migration 0063 has no function that takes the total.
+  // Ask the way 0045 understands, so the per-kind limits still hold while the
+  // migration and the deploy land in either order.
+  if (error) ({ data, error } = await db.rpc('reserve_ai_use', args));
 
   if (error || typeof data !== 'number') return { allowed: true, remaining: limit, limit, held: false };
-  if (data === -1) return { allowed: false, remaining: 0, limit, denied: 'account', held: false };
+  // -1: this kind's limit. -3: this account's total across kinds. Both are this
+  // account's own allowance, and both reset at midnight.
+  if (data === -1 || data === -3) return { allowed: false, remaining: 0, limit, denied: 'account', held: false };
   if (data === -2) return { allowed: false, remaining: 0, limit, denied: 'shared', held: false };
   return { allowed: true, remaining: Math.max(0, limit - data), limit, held: true };
 }
