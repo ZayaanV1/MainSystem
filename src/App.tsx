@@ -43,6 +43,7 @@ import { formatDay, localDayKey, todayKey, type DayKey } from './lib/time';
 const SignIn = lazyRetry(() => import('./routes/SignIn'), (m) => m.SignIn);
 const NewPassword = lazyRetry(() => import('./routes/SignIn'), (m) => m.NewPassword);
 const OAuthConsent = lazyRetry(() => import('./routes/OAuthConsent'), (m) => m.OAuthConsent);
+const NotchPage = lazyRetry(() => import('./routes/NotchPage'), (m) => m.NotchPage);
 const CommandPalette = lazyRetry(() => import('./components/CommandPalette'), (m) => m.CommandPalette);
 import { Today } from './routes/Today';
 
@@ -510,6 +511,14 @@ function Shell() {
   // Nothing is rendered until the stored session has been read back, so the
   // sign-in screen does not flash on every launch.
   if (loading) return null;
+
+  // Notch, the companion Mac app: a public page, signed in or out.
+  if (location.pathname === '/notch')
+    return (
+      <Suspense fallback={null}>
+        <NotchPage />
+      </Suspense>
+    );
 
   if (!session)
     return (

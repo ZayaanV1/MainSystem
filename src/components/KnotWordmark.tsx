@@ -1,15 +1,12 @@
 /**
- * The Knot wordmark, lettered rather than typeset: one even stroke with
- * rounded ends and small hooks on the K, N and T, after the Northwest manner,
- * with the O raised over a bar the way a numero sign is, since KNOT holds an
+ * The Knott wordmark, lettered rather than typeset: one even stroke with
+ * rounded ends and small hooks on the K, N and Ts, after the Northwest manner,
+ * with the O raised over a bar the way a numero sign is, since KNOTT holds an
  * N-O. Drawn here so it needs no font file or licence, and so it is the same
  * in every theme. It strokes in currentColor.
- *
- * The strokes are exported so the welcome page's footer can sample the same
- * letters into dust, rather than keeping a second copy that could drift.
  */
-export const KNOT_VIEWBOX = '-6 0 276 100';
-export const KNOT_STROKES = [
+const VIEWBOX = '-6 0 348 100';
+const STROKES = [
   'M6 12 V90 M0 12 H8',
   'M6 60 L46 13 Q48 10 53 11',
   'M22 41 L47 85 Q50 91 56 90',
@@ -19,15 +16,17 @@ export const KNOT_STROKES = [
   'M131 89 H183',
   'M198 22 V12 H260 V22',
   'M229 12 V90',
+  'M270 22 V12 H332 V22',
+  'M301 12 V90',
 ];
 /** The raised O: cx, cy, rx, ry. */
-export const KNOT_O = [157, 44, 27, 32] as const;
+const O = [157, 44, 27, 32] as const;
 
 export function KnotWordmark({ className, weight = 7 }: { className?: string; weight?: number }) {
   return (
     <svg
       className={className}
-      viewBox={KNOT_VIEWBOX}
+      viewBox={VIEWBOX}
       aria-hidden
       fill="none"
       stroke="currentColor"
@@ -35,10 +34,10 @@ export function KnotWordmark({ className, weight = 7 }: { className?: string; we
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {KNOT_STROKES.map((d) => (
+      {STROKES.map((d) => (
         <path key={d} d={d} />
       ))}
-      <ellipse cx={KNOT_O[0]} cy={KNOT_O[1]} rx={KNOT_O[2]} ry={KNOT_O[3]} />
+      <ellipse cx={O[0]} cy={O[1]} rx={O[2]} ry={O[3]} />
     </svg>
   );
 }

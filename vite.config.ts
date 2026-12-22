@@ -115,8 +115,6 @@ export default defineConfig({
         globIgnores: [
           '**/fonts/{Fraunces,IBMPlexMono,AtkinsonHyperlegible,Doto,Geist,GeistMono}-*.woff2',
           '**/fonts/{BricolageGrotesque,Archivo,JetBrainsMono,ZenKakuGothicNew,Poppins}-*.woff2',
-          // Only the signed-out welcome page uses it.
-          '**/fonts/InstrumentSerif-*.woff2',
         ],
       },
 
@@ -125,8 +123,8 @@ export default defineConfig({
       devOptions: { enabled: false },
 
       manifest: {
-        name: 'Knot',
-        short_name: 'Knot',
+        name: 'Knott',
+        short_name: 'Knott',
         description: 'A student planner that opens on the one thing to do next.',
         lang: 'en-CA',
 

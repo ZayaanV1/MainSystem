@@ -18,7 +18,7 @@ import { useAuth } from '../lib/auth';
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'ask'; id: string; app: string; uri: string | null }
+  | { kind: 'ask'; id: string; app: string; uri: string | null; notch: boolean }
   | { kind: 'leaving' }
   | { kind: 'failed'; message: string };
 
@@ -30,6 +30,20 @@ const CAN = [
 ];
 
 const CANNOT = ['Delete anything', 'Read your conversations with Abood or what it remembers'];
+
+/**
+ * Notch, Knott's companion app for the Mac (Supabase OAuth app, public client).
+ * Unlike the AI connector it does not go through functions/mcp: it reads and
+ * writes the planner's tables directly as the account, so the lists above
+ * would be untrue for it and it gets its own, plainer, description.
+ */
+const NOTCH_CLIENT = '19e80ea1-b5da-435b-9b80-c2391e862373';
+
+const NOTCH_CAN = [
+  'Show your day in the Mac notch: what is due, today’s events and the checklist',
+  'Tick off the checklist and add work from the notch',
+  'Read and change your planner the way Knott itself can, from this Mac',
+];
 
 export function OAuthConsent() {
   const { session } = useAuth();
@@ -48,7 +62,8 @@ export function OAuthConsent() {
       if (error || !data) {
         setState({ kind: 'failed', message: `${error?.message ?? 'The request could not be read'}. Start connecting again from the app that sent you here.` });
       } else if ('authorization_id' in data) {
-        setState({ kind: 'ask', id: data.authorization_id, app: data.client.name || 'An app', uri: hostOf(data.redirect_uri) });
+        const notch = data.client.id === NOTCH_CLIENT;
+        setState({ kind: 'ask', id: data.authorization_id, app: data.client.name || 'An app', uri: notch ? null : hostOf(data.redirect_uri), notch });
       } else {
         // Already allowed once: straight back.
         setState({ kind: 'leaving' });
@@ -94,19 +109,27 @@ export function OAuthConsent() {
           <>
             <h2 className="type-label">It will be able to</h2>
             <ul className="consent-list">
-              {CAN.map((c) => (
+              {(state.notch ? NOTCH_CAN : CAN).map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
-            <h2 className="type-label mt-4">It will not be able to</h2>
-            <ul className="consent-list">
-              {CANNOT.map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-            </ul>
-            <p className="type-note mt-4 text-text-mid">
-              Its changes save right away. Each one can be undone, and the app disconnected, in Settings under Connected apps.
-            </p>
+            {state.notch ? (
+              <p className="type-note mt-4 text-text-mid">
+                It stays paired on this Mac until you disconnect it in Settings under Connected apps.
+              </p>
+            ) : (
+              <>
+                <h2 className="type-label mt-4">It will not be able to</h2>
+                <ul className="consent-list">
+                  {CANNOT.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+                <p className="type-note mt-4 text-text-mid">
+                  Its changes save right away. Each one can be undone, and the app disconnected, in Settings under Connected apps.
+                </p>
+              </>
+            )}
             <p className="type-note mt-2 text-text-mid">Signed in as {session?.user.email}.</p>
             <div className="mt-5 flex gap-2">
               <Button variant="quiet" full disabled={busy} onClick={() => void decide(false)}>

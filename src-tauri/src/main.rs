@@ -54,7 +54,7 @@ fn main() {
             let nav = app.handle().clone();
             let popup = app.handle().clone();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(APP_URL.parse()?))
-                .title("Knot")
+                .title("Knott")
                 // Tells the page it is in the shell, so Google returns to knot:// rather than the site.
                 .initialization_script("window.__KNOT_DESKTOP__ = true;")
                 .inner_size(1280.0, 820.0)
@@ -82,7 +82,7 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Knot");
+        .expect("error while running Knott");
 }
 
 #[cfg(test)]

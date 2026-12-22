@@ -24,7 +24,7 @@
  */
 
 /**
- * Knot's own addresses besides APP_URL. The product moved to getknott.dev on
+ * Knott's own addresses besides APP_URL. The product moved to getknott.dev on
  * 17 Dec 2026, but home-screen installs and older desktop builds still load
  * the original Vercel address, and each install keeps its own session there.
  */

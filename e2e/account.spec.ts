@@ -1,20 +1,27 @@
 import { test, expect, openToday, toSchedule } from './fixtures';
 
-// F08: signed out, the first screen is sign-in with a way back from a lost password.
+// F08: signed out, the first screen is the welcome page, and sign-in is glass over it that asks one thing at a time.
 test.describe('Signed out', () => {
   test('offers sign in, a new account and a password reset', async ({ page }) => {
     await page.goto('/?signedout');
-    await expect(page.getByRole('heading', { name: 'Knot', level: 1 })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Sign in' })).toBeChecked();
-    await page.getByRole('radio', { name: 'New account' }).check();
-    await expect(page.getByRole('radio', { name: 'New account' })).toBeChecked();
-    await page.getByRole('radio', { name: 'Sign in' }).check();
-    await page.getByRole('button', { name: 'Forgot your password?' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Knott', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'I already have an account' }).click();
+    const glass = page.getByRole('dialog', { name: 'Welcome back' });
+    await expect(glass.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    await glass.getByRole('button', { name: 'Start your term' }).click();
+    await expect(page.getByRole('dialog', { name: 'Start your term' })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign in' }).click();
+    await glass.getByLabel('Email').fill('sample@example.com');
+    await glass.getByRole('button', { name: 'Continue', exact: true }).click();
+    await glass.getByRole('button', { name: 'Forgot your password?' }).click();
+    await expect(page.getByRole('dialog', { name: 'Reset your password' })).toBeVisible();
   });
 
   test('the password can be shown', async ({ page }) => {
     await page.goto('/?signedout');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByLabel('Email').fill('sample@example.com');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
     const field = page.getByRole('textbox', { name: 'Password' });
     await expect(field).toHaveAttribute('type', 'password');
     await page.getByRole('button', { name: 'Show password' }).click();

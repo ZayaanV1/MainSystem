@@ -219,7 +219,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
   }
 
-  const body = buildIcs(ics, { name: 'Knot', timezone });
+  const body = buildIcs(ics, { name: 'Knott', timezone });
 
   return new Response(req.method === 'HEAD' ? null : body, {
     status: 200,
