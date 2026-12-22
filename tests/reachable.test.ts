@@ -200,6 +200,7 @@ describe('every primitive is on the specimen page', () => {
     VisionIsland: 'the centre of VisionChrome\'s top bar; reads the loaded day',
     MicButton: 'drawn inside CaptureBox on the page, where the browser can recognise speech',
     WallpaperAndGlass: 'a Settings page; reads and writes the account\'s own wallpaper photo',
+    KnottDemo: 'the welcome page\'s demo window; plays screens fetched from public/demo.json',
   };
 
   const specimen = readFileSync('src/routes/Specimen.tsx', 'utf8');

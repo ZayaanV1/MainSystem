@@ -147,10 +147,9 @@ export function SignIn() {
 
       <section id="product" className="sc-sec">
         <div className="sc-wrap sc-split sc-lead">
-          <h2 className="sc-h2">Open Knott and the first screen tells you what to do next.</h2>
+          <h2 className="sc-h2">Paste a course outline and get your week.</h2>
           <p className="sc-lede">
-            Today puts your next deadline beside your next class, and shows the work Knott has fitted into the time between
-            them.
+            Knott reads the dates, asks you to check them, and finds time for the work around your classes.
           </p>
         </div>
         <ProductWindow />
