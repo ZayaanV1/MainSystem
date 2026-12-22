@@ -253,7 +253,7 @@ function SyllabusPanel() {
   return (
     <div className="fp fp-syl">
       <div className="fp-src">
-        <small>COEN 311 · Fall 2025 outline.pdf</small>
+        <small>COEN 311 · Fall outline.pdf</small>
         <p>
           <mark>Midterm examination</mark> will be held on November 5 during the regular lecture period. Laboratory
           reports are due <mark>each Thursday by 23:59</mark> following the session. The{' '}
@@ -410,7 +410,7 @@ function CalendarPanel() {
   return (
     <div className="fp fp-cal">
       <div className="fp-cal-head">
-        <b>October 2025</b>
+        <b>October</b>
         <span>
           <i /> Knott deadlines
         </span>
