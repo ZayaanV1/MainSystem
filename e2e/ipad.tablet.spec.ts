@@ -44,14 +44,14 @@ test.describe('upright', () => {
     await openToday(page);
     const bar = page.locator('nav[aria-label="Main"]:visible');
     // Destinations only: the + sits in the bar too, and is not a place.
-    await expect(bar.locator('button[data-slot]')).toHaveText(['Today', /Schedule/, 'Month', 'Search', 'Abood', 'Courses', 'Settings']);
+    await expect(bar.locator('button[data-slot]')).toHaveText(['Today', /Schedule/, 'Courses', 'Abood', 'Month', 'Search', 'Settings']);
     const box = (await bar.boundingBox())!;
     const width = page.viewportSize()!.width;
     expect(box.width).toBeLessThanOrEqual(640);
     expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
     // Courses is one tap away, not two.
     await bar.getByRole('button', { name: 'Courses' }).click();
-    await expect(page.getByRole('heading', { name: 'Courses and syllabus', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Courses', level: 1 })).toBeVisible();
   });
 
   test('Today answers What now beside the widgets, without being asked', async ({ page }) => {

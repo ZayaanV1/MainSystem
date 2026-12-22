@@ -25,7 +25,7 @@
     "secret": "node scripts/secret.mjs",
     "ios:sync": "npm run build && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 cap sync ios",
     "ios:open": "cap open ios",
-    "mac:build": "npx --yes @tauri-apps/cli@2 build && rm -rf /Applications/Knot.app /Applications/Knott.app /Applications/Planner.app && cp -R src-tauri/target/release/bundle/macos/Knott.app /Applications/"
+    "mac:build": "npx --yes @tauri-apps/cli@2 build && rm -rf /Applications/Knott.app /Applications/Knot.app /Applications/Planner.app && cp -R src-tauri/target/release/bundle/macos/Knott.app /Applications/"
   },
   "dependencies": {
     "@capacitor/core": "^7.6.9",

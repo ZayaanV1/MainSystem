@@ -47,3 +47,13 @@ describe('routes', () => {
     expect(formatRoute({ screen: 'today' })).toBe('/');
   });
 });
+
+// Vercel answers 404 for any address vercel.json does not list, and the dev server never shows it.
+it('every page the app draws is served by the host', async () => {
+  const { rewrites } = (await import('../../vercel.json')).default;
+  const served = (path: string) =>
+    rewrites.some((r) => new RegExp(`^${r.source.replace(/:\w+(\([^)]+\))?/g, (_, list) => list ?? '[^/]+')}$`).test(path));
+  const pages = ['/week', '/month', '/search', '/ask', '/plan', '/settings', '/plan/abc', '/settings/help', '/work/abc', '/oauth/consent', '/notch'];
+  expect(pages.filter((p) => !served(p))).toEqual([]);
+  expect(served('/nonsense')).toBe(false);
+});

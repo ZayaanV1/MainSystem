@@ -302,7 +302,7 @@ export function ClassSheet({ open, onClose, courses, editing, term, onSaved }: C
   const ids = { course: useId(), name: useId(), days: useId(), kind: useId() };
 
   return (
-    <Sheet open={open} onClose={onClose} title={editing ? editing.series.title : 'Add a class'}>
+    <Sheet open={open} onClose={onClose} title={editing ? editing.series.title : 'Add a class'} wide>
       <div className="flex flex-col gap-4">
         {editing && editing.loaded && (
           <div className="flex flex-wrap gap-2" role="group" aria-label="What to do with this class">
@@ -336,7 +336,8 @@ export function ClassSheet({ open, onClose, courses, editing, term, onSaved }: C
         )}
 
         {(!editing || part === 'change') && (
-          <>
+          <div className="class-cols">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-2">
               <span id={ids.course} className="kicker">
                 Course
@@ -493,6 +494,7 @@ export function ClassSheet({ open, onClose, courses, editing, term, onSaved }: C
               />
             )}
 
+          </div>
             {/*
               The preview. Every date, before anything is written. Rule 6
               applies to a pattern exactly as it does to an extracted
@@ -565,7 +567,7 @@ export function ClassSheet({ open, onClose, courses, editing, term, onSaved }: C
                 </>
               )}
             </Card>
-          </>
+          </div>
         )}
 
         {editing && part === 'end' && (

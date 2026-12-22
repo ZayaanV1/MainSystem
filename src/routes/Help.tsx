@@ -144,7 +144,7 @@ function sections(aboodOn: boolean): Section[] {
       steps: [
         {
           title: 'Course outlines',
-          body: 'Paste a syllabus, or upload it as a PDF or photo, from + > Course outline. Every deadline comes back as a ticket to keep or drop. Dates it cannot be sure of, like “week 6”, come back undated rather than guessed.',
+          body: 'Paste a syllabus, or upload it as a PDF or photo, from + > Course outline. Every deadline comes back beside the line it came from, to change, keep or drop. Dates it cannot be sure of, like “week 6”, come back undated rather than guessed.',
         },
         {
           title: 'Break this into first moves',

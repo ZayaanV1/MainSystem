@@ -20,12 +20,16 @@ test('dragging work to another day moves it, and it can be undone', async ({ pag
   // The day's own drop area in the list, not the strip of days above it.
   const target = page.locator('[data-day="2026-10-17"]').last();
   const from = await card.boundingBox();
-  const to = await target.boundingBox();
-  if (!from || !to) throw new Error('row or day not on screen');
+  if (!from) throw new Error('row not on screen');
   await page.mouse.move(from.x + 20, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + from.height / 2 + 10, { steps: 4 });
-  await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 12 });
+  // Held near the bottom edge, the page scrolls until the day comes into view.
+  await page.mouse.move(from.x + 40, page.viewportSize()!.height - 10, { steps: 12 });
+  await expect(target).toBeInViewport({ ratio: 0.3 });
+  await page.mouse.move(from.x + 40, page.viewportSize()!.height / 2);
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(to.x + 40, to.y + 40, { steps: 4 });
   await page.mouse.up();
   await expect(card).toContainText('3 days');
   await page.getByRole('button', { name: 'Undo' }).click();

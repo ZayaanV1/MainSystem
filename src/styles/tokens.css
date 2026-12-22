@@ -36,6 +36,27 @@
      border doing the work.
      -------------------------------------------------------------------- */
   --ink-900: #13100c; /* app background */
+  --hw-notch: #000000; /* the Mac's camera housing, drawn on the Notch page: hardware black in every theme */
+  /* Type and rules drawn on that black. Fixed rather than themed: the
+     theme's own text colours turn dark in light mode and would vanish on it. */
+  --hw-notch-hi: #f6efe6;
+  --hw-notch-low: #958778;
+  --hw-notch-line: #2b2520;
+  /* Paper, for documents drawn on the public pages: white in either mode. */
+  --paper: #faf7f2;
+  --paper-ink: #211d18;
+  --paper-dim: #6b6257;
+  --paper-line: #d9d2c7;
+  /* The brand pair for the public pages, fixed whatever scheme the visitor's
+     browser last used: ember and phthalo as the product ships them. */
+  --brand-ember: #e2622c;
+  --brand-ember-lit: #f07a45;
+  --brand-ember-deep: #8f3a16;
+  --brand-ember-wash: rgb(226 98 44 / 0.16);
+  --brand-phthalo: #0c5257;
+  --brand-phthalo-mid: #14757c;
+  --brand-phthalo-lit: #3fb8bf;
+  --brand-phthalo-deep: #083e43;
   --ink-800: #1c1713; /* card surface */
   --ink-700: #251e18; /* raised surface, sheets */
   --ink-600: #332a22; /* borders, dividers */

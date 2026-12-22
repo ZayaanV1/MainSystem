@@ -43,6 +43,7 @@ import { formatDay, localDayKey, todayKey, type DayKey } from './lib/time';
 const SignIn = lazyRetry(() => import('./routes/SignIn'), (m) => m.SignIn);
 const NewPassword = lazyRetry(() => import('./routes/SignIn'), (m) => m.NewPassword);
 const OAuthConsent = lazyRetry(() => import('./routes/OAuthConsent'), (m) => m.OAuthConsent);
+const NotchPage = lazyRetry(() => import('./routes/NotchPage'), (m) => m.NotchPage);
 const CommandPalette = lazyRetry(() => import('./components/CommandPalette'), (m) => m.CommandPalette);
 import { Today } from './routes/Today';
 
@@ -60,7 +61,6 @@ const Specimen = lazyRetry(() => import('./routes/Specimen'), (m) => m.Specimen)
 const Onboarding = lazyRetry(() => import('./routes/Onboarding'), (m) => m.Onboarding);
 // Already in the first chunk, because Today renders it; static here too.
 const Triage = lazyRetry(() => import('./routes/Triage'), (m) => m.Triage);
-const SyllabusImport = lazyRetry(() => import('./routes/SyllabusImport'), (m) => m.SyllabusImport);
 
 /** Work that does not exist yet, for the editor's new mode. Its id is made here so the PDF can point at it. */
 function blankAssignment(): Assignment {
@@ -219,14 +219,16 @@ function Shell() {
   const [data, setData] = useState<TodayData | null>(null);
   const [openAssignment, setOpenAssignment] = useState<Assignment | null>(null);
   const [openInbox, setOpenInbox] = useState<InboxItem | null>(null);
-  // The +: a blank piece of work for the editor, or the outline importer.
+  // The +: a blank piece of work for the editor, or the paste box on Courses.
   const [newWork, setNewWork] = useState<Assignment | null>(null);
-  const [importingOutline, setImportingOutline] = useState(false);
+  const [outlineAsk, setOutlineAsk] = useState(0);
   const add = useCallback(
     (kind: AddKind) => {
       if (kind === 'work') setNewWork(blankAssignment());
-      else if (kind === 'outline') setImportingOutline(true);
-      else navigate('plan');
+      else {
+        if (kind === 'outline') setOutlineAsk((n) => n + 1);
+        navigate('plan');
+      }
     },
     [navigate],
   );
@@ -510,6 +512,14 @@ function Shell() {
   // sign-in screen does not flash on every launch.
   if (loading) return null;
 
+  // Notch, the companion Mac app: a public page, signed in or out.
+  if (location.pathname === '/notch')
+    return (
+      <Suspense fallback={null}>
+        <NotchPage />
+      </Suspense>
+    );
+
   if (!session)
     return (
       <Suspense fallback={null}>
@@ -631,7 +641,7 @@ function Shell() {
           <Plan
             courses={data?.courses ?? []}
             assignments={data?.assignments}
-            onBack={home}
+            outlineAsk={outlineAsk}
             onChanged={bumped}
             onOpenWork={openWork}
             onAddWork={(courseId) => setNewWork({ ...blankAssignment(), course_id: courseId })}
@@ -733,19 +743,6 @@ function Shell() {
             userId={session.user.id}
             onClose={() => setNewWork(null)}
             onSaved={() => setRevision((r) => r + 1)}
-          />
-        </Suspense>
-      )}
-      </SheetPresence>
-      <SheetPresence>
-      {importingOutline && (
-        <Suspense fallback={null}>
-          <SyllabusImport
-            open
-            userId={session.user.id}
-            courses={data?.courses ?? []}
-            onClose={() => setImportingOutline(false)}
-            onImported={() => setRevision((r) => r + 1)}
           />
         </Suspense>
       )}

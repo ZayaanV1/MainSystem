@@ -27,6 +27,8 @@ export interface SyllabusItem {
   due_time: string | null;
   /** Percentage of the final grade, when stated. */
   weight_percent: number | null;
+  /** The line it was read from, as the model quoted it, so it can be checked against the page. */
+  source_line: string | null;
 }
 
 export interface SyllabusResult {
@@ -47,6 +49,7 @@ export const SYLLABUS_SCHEMA = {
           due_date: { type: 'string', nullable: true },
           due_time: { type: 'string', nullable: true },
           weight_percent: { type: 'number', nullable: true },
+          source_line: { type: 'string', nullable: true },
         },
         required: ['title', 'kind'],
       },
@@ -64,6 +67,8 @@ export const SYLLABUS_INSTRUCTION = [
   'Never calculate a date from a week number and never guess a year.',
   'Set due_time only when a time of day is stated, as HH:MM in 24-hour form.',
   'Set weight_percent only when a percentage of the final grade is stated.',
+  'Copy into source_line, word for word, the one line that gives the item or its',
+  'date; prefer the line with the date.',
   'Classify an exam, midterm, final or test as exam; a presentation or demo as',
   'presentation; everything else as assignment.',
   'Do not invent deliverables. Do not merge two into one. Return only the JSON.',
@@ -72,6 +77,7 @@ export const SYLLABUS_INSTRUCTION = [
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_TITLE = 200;
+const MAX_LINE = 300;
 
 /** Rejects a date that parses but is not the day it claims, e.g. 2026-02-30. */
 function isRealDate(value: string): boolean {
@@ -149,7 +155,10 @@ export function validateSyllabus(raw: unknown, termBounds?: { from: string; to: 
       if (w > 0 && w <= 100) weight_percent = w;
     }
 
-    items.push({ title, kind, due_date, due_time, weight_percent });
+    const quoted = typeof item.source_line === 'string' ? item.source_line.trim() : '';
+    const source_line = quoted && quoted.length <= MAX_LINE ? quoted : null;
+
+    items.push({ title, kind, due_date, due_time, weight_percent, source_line });
   }
 
   // Said plainly rather than shown as a silent gap, because the whole risk of

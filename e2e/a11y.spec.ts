@@ -6,10 +6,11 @@ const screens: { name: string; open: (page: import('@playwright/test').Page) => 
   { name: 'Today', open: (p) => openToday(p) },
   { name: 'Schedule', open: (p) => openSchedule(p) },
   { name: 'Month', open: async (p) => { await p.goto('/month'); await expect(p.getByRole('heading', { name: 'October 2026' })).toBeVisible(); } },
-  { name: 'Courses and syllabus', open: async (p) => { await p.goto('/plan'); await expect(p.getByRole('heading', { name: 'Courses and syllabus' })).toBeVisible(); } },
+  { name: 'Courses', open: async (p) => { await p.goto('/plan'); await expect(p.getByRole('heading', { name: 'Courses', level: 1 })).toBeVisible(); } },
   { name: 'Settings', open: async (p) => { await p.goto('/settings'); await expect(p.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible(); } },
   { name: 'Search', open: async (p) => { await p.goto('/search'); await expect(p.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible(); } },
-  { name: 'Sign in', open: async (p) => { await p.goto('/?signedout'); await expect(p.getByRole('heading', { name: 'Knott' })).toBeVisible(); } },
+  { name: 'Sign in', open: async (p) => { await p.goto('/?signedout'); await expect(p.getByRole('heading', { name: 'Knott', level: 1 })).toBeVisible(); } },
+  { name: 'Notch', open: async (p) => { await p.goto('/notch?signedout'); await expect(p.getByRole('heading', { name: 'Notch', level: 1 })).toBeVisible(); } },
   { name: 'First run', open: async (p) => { await p.goto('/?firstrun'); await expect(p.getByText('Step 1 of 6')).toBeVisible(); } },
   { name: 'How it works', open: async (p) => { await p.goto('/settings/help'); await expect(p.getByRole('heading', { name: 'How it works', level: 1 })).toBeVisible(); } },
   {
@@ -76,10 +77,10 @@ for (const look of ['glass', 'dots'] as const) {
   }
 }
 
-test('a new account starts on the Glass theme in Dusk', async ({ page }) => {
+test('a new account starts on the Glass theme in Velvet', async ({ page }) => {
   await openToday(page, '?skin=default');
   await expect(page.locator('html')).toHaveAttribute('data-look', 'glass');
-  await expect(page.locator('html')).toHaveAttribute('data-skin', 'vision');
+  await expect(page.locator('html')).toHaveAttribute('data-skin', 'velvet');
 });
 
 // The first run sits over the wallpaper in Glass, with its headings on the

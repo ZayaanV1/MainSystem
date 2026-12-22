@@ -61,5 +61,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Both jobs may get here at once; whichever loses the create race just uploads.
-          gh release view desktop >/dev/null 2>&1 || gh release create desktop --title "Knot for desktop" --notes "Knot for macOS and Windows. The app opens the planner in its own window." || true
+          gh release view desktop >/dev/null 2>&1 || gh release create desktop --title "Knott for desktop" --notes "Knott for macOS and Windows. The app opens the planner in its own window." || true
           gh release upload desktop "${{ matrix.asset }}" --clobber

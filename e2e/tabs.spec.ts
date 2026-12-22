@@ -19,7 +19,7 @@ test.describe('Switching screens', () => {
 
     // No waiting between taps: the next one is sent before the last settles.
     await bar.getByRole('button', { name: /^Schedule/ }).click({ noWaitAfter: true });
-    await bar.getByRole('button', { name: 'Month' }).click({ noWaitAfter: true });
+    await bar.getByRole('button', { name: 'Courses' }).click({ noWaitAfter: true });
     await bar.getByRole('button', { name: /^Schedule/ }).click({ noWaitAfter: true });
     await bar.getByRole('button', { name: 'Today' }).click({ noWaitAfter: true });
 

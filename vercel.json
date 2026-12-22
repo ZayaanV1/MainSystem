@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/:screen(week|month|search|ask|plan|settings|work)",
+      "source": "/:screen(week|month|search|ask|plan|settings|work|notch)",
       "destination": "/index.html"
     },
     {

@@ -1,0 +1,766 @@
+/* ---------------------------------------------------------------------------
+   Courses and its checks: the folders, the paste box and the standing week,
+   and the pages where a syllabus, a timetable or a pattern is checked before
+   it is written.
+
+   Loaded with the Plan screen. In material.css's `components` layer, except
+   where a rule has to beat an unlayered one in folders.css. Tokens only.
+   ------------------------------------------------------------------------ */
+
+@layer components {
+  .plan-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: 1.75rem;
+  }
+  .plan-head p {
+    margin-top: 0.5rem;
+  }
+
+  .plan-h2 {
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    color: var(--text-hi);
+  }
+  .plan-rule {
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--glass-edge-hover);
+  }
+
+  /* ---- Courses: folders and the box on the left, the week on the right ---- */
+  .plan-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem);
+    grid-template-rows: auto auto 1fr;
+    gap: 0 clamp(2.5rem, 4vw, 4.5rem);
+    align-items: start;
+  }
+  .plan-grid > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .plan-grid > aside {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+
+  .course-form {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 1rem 1.5rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+  }
+  .course-form > .btn {
+    margin-top: 1.5rem;
+  }
+
+  .plan-page .grade-bar {
+    height: 0.1875rem;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--glass-edge);
+  }
+  .plan-page .grade-marked {
+    box-shadow: none;
+  }
+  .grade-line {
+    margin: 0.5rem 0 1.25rem;
+  }
+
+  .intake {
+    margin-top: 1.25rem;
+  }
+  .intake-box {
+    display: block;
+    min-height: 12.5rem;
+    margin-top: 0.875rem;
+    resize: vertical;
+    border-radius: 0.4375rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .intake-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 0.875rem;
+  }
+  .intake-foot > p {
+    margin-left: auto;
+  }
+  .intake-switch {
+    display: block;
+    min-height: var(--tap);
+    margin-left: auto;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .week-day {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--glass-edge);
+  }
+  .week-day > b {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text-low);
+  }
+  .week-day[data-today] > b {
+    color: var(--accent);
+  }
+  .week-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 0 1rem;
+    width: 100%;
+    min-height: var(--tap);
+    padding-left: 0.75rem;
+    text-align: left;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--text-hi);
+    /* The course, as an edge and never a fill. */
+    box-shadow: inset 3px 0 0 var(--c);
+  }
+  .week-item + .week-item {
+    margin-top: 0.5rem;
+  }
+  .week-item > time {
+    font-size: 0.875rem;
+    color: var(--text-mid);
+    font-variant-numeric: tabular-nums;
+  }
+  .week-item > small {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+    color: var(--text-mid);
+  }
+  .week-ended {
+    padding-block: 0.25rem;
+    border-bottom: 1px solid var(--glass-edge);
+  }
+  .week-ended > summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    cursor: pointer;
+  }
+
+  /* ---- Checking: the document beside what was read out of it ---- */
+  .check-grid {
+    display: grid;
+    grid-template-columns: minmax(16rem, 5fr) minmax(0, 9fr);
+    gap: 2.5rem clamp(2rem, 3.5vw, 4rem);
+    align-items: start;
+  }
+  .check-grid > * {
+    min-width: 0;
+  }
+  .check-even {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+  .check-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .check-doc {
+    position: sticky;
+    top: 5rem;
+  }
+  .check-text {
+    max-height: calc(100dvh - 13rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-top: 0.5rem;
+    line-height: 1.65;
+    color: var(--text-mid);
+  }
+  .check-text > p {
+    min-height: 0.8em;
+    padding: 0.125rem 0.75rem;
+  }
+  .check-text > p[data-line] {
+    color: var(--text-hi);
+  }
+  .check-text > p[data-lit] {
+    background: var(--glass-fill);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .check-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    color: var(--text-hi);
+  }
+  .check-table th {
+    padding: 0 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--glass-edge-hover);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--text-low);
+  }
+  .check-table td {
+    height: 3.125rem;
+    padding: 0 1rem 0 0;
+    border-bottom: 1px solid var(--glass-edge);
+  }
+  .check-table .check-end {
+    padding-right: 0;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .check-table tr[data-lit] > td {
+    background: var(--glass-fill);
+  }
+  .check-table tr[data-off] > td:not(:first-child) {
+    opacity: 0.5;
+  }
+  .check-table .check-group > td {
+    height: auto;
+    padding: 1.75rem 0 0.625rem;
+    border-bottom-color: var(--glass-edge-hover);
+    color: var(--text-mid);
+  }
+  .check-group b {
+    font-weight: 500;
+    color: var(--text-hi);
+  }
+  .check-name {
+    min-width: 9.5rem;
+  }
+  .plan-page .check-name > .cell {
+    width: 100%;
+    text-overflow: ellipsis;
+  }
+  .check-date {
+    white-space: nowrap;
+  }
+  .check-weekday {
+    display: inline-block;
+    width: 2.25rem;
+    color: var(--text-mid);
+  }
+  .check-note {
+    display: block;
+    padding-bottom: 0.5rem;
+  }
+  .check-note::first-letter {
+    text-transform: uppercase;
+  }
+  .check-when > span {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--text-mid);
+  }
+  /* A document pane beside the table already shows each line. */
+  .check-grid .check-from {
+    display: none;
+  }
+  .check-from {
+    display: block;
+    padding-bottom: 0.5rem;
+    color: var(--text-mid);
+  }
+
+  .check-hit {
+    display: grid;
+    place-items: center start;
+    width: 2.5rem;
+    height: 2.75rem;
+    cursor: pointer;
+  }
+  .check-tick {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    min-height: 0;
+    padding: 0;
+    border: 1.5px solid var(--text-low);
+    border-radius: 0.1875rem;
+    cursor: pointer;
+  }
+  .check-tick:checked {
+    border-color: var(--t-done);
+    background: var(--t-done);
+  }
+  .check-tick:checked::after {
+    content: '';
+    width: 4px;
+    height: 8px;
+    margin-top: -2px;
+    border: solid var(--ink-900);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  /* Text until it is pointed at, then a field. */
+  .plan-page .cell {
+    display: inline-block;
+    width: auto;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.25rem 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-page .cell:is(:hover, :focus) {
+    border-bottom-color: var(--text-low);
+  }
+  .plan-page select.cell {
+    appearance: none;
+    padding-right: 1rem;
+    field-sizing: content;
+    cursor: pointer;
+    background:
+      linear-gradient(45deg, transparent 50%, var(--text-low) 50%) right 5px center / 5px 5px no-repeat,
+      linear-gradient(-45deg, transparent 50%, var(--text-low) 50%) right 0 center / 5px 5px no-repeat;
+  }
+  .plan-page select option {
+    background: var(--ink-800);
+    color: var(--text-hi);
+  }
+  .plan-page .cell::-webkit-calendar-picker-indicator {
+    margin-left: 0.25rem;
+    opacity: 0.45;
+  }
+  .check-for {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+  .plan-page .check-for > .cell {
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+    color: var(--text-hi);
+  }
+
+  .check-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding-top: 1.25rem;
+  }
+  .check-foot > p {
+    margin-right: auto;
+  }
+  .check-foot b {
+    font-weight: 600;
+    color: var(--text-hi);
+  }
+
+  /* ---- The week a timetable makes ---- */
+  .week-drawing {
+    display: grid;
+  }
+  .week-top {
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--glass-edge-hover);
+    font-size: 0.875rem;
+    color: var(--text-mid);
+  }
+  .week-col {
+    position: relative;
+    height: calc(var(--hours) * 3.75rem);
+    border-left: 1px solid var(--glass-edge);
+    background: repeating-linear-gradient(var(--glass-edge) 0 1px, transparent 1px 3.75rem);
+  }
+  .week-hours {
+    border: 0;
+    background: none;
+  }
+  .week-hours > span {
+    position: absolute;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--text-low);
+    transform: translateY(-50%);
+  }
+  .week-hours > span:first-child {
+    transform: none;
+  }
+  .week-block {
+    position: absolute;
+    overflow: hidden;
+    padding: 0.375rem 0.25rem 0.25rem 0.625rem;
+    background: var(--ink-700);
+    box-shadow: inset 3px 0 0 var(--c);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--text-hi);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .week-block > small {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-mid);
+  }
+  .week-block[data-off] {
+    opacity: 0.25;
+  }
+
+  /* ---- Repeating work: the fields, and the dates they make ---- */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 2rem;
+    align-items: end;
+  }
+  .form-full {
+    grid-column: 1 / -1;
+  }
+  .day-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .day-row > button {
+    min-height: var(--tap);
+    border-bottom: 1px solid var(--glass-edge-hover);
+    font-size: 0.9375rem;
+    color: var(--text-mid);
+  }
+  .day-row > button[aria-pressed='true'] {
+    box-shadow: inset 0 -2px 0 var(--accent);
+    font-weight: 600;
+    color: var(--text-hi);
+  }
+  .months {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 2rem 2.5rem;
+    padding-top: 1.25rem;
+  }
+  .months h3 {
+    margin-bottom: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-hi);
+  }
+  .month-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .month-days > span {
+    padding-block: 0.5rem;
+    text-align: center;
+    color: var(--text-mid);
+  }
+  .month-days > span[data-on] {
+    box-shadow: inset 0 -2px 0 var(--accent);
+    font-weight: 700;
+    color: var(--text-hi);
+  }
+
+  /* A laptop too narrow for both keeps the table whole, under the syllabus. */
+  @media (50rem <= width < 80rem) {
+    .check-table :is(th, td):not(:last-child) {
+      padding-right: 0.5rem;
+    }
+    .check-name {
+      min-width: 7.5rem;
+    }
+  }
+
+  @media (width < 80rem) {
+    .check-grid:not(.check-form) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .check-doc {
+      position: static;
+    }
+    .check-text {
+      max-height: 14rem;
+    }
+  }
+
+  @media (width < 64rem) {
+    .plan-grid,
+    .check-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .plan-grid > aside {
+      grid-area: auto;
+      margin-top: 2.5rem;
+    }
+    .intake-foot > p {
+      order: -1;
+      width: 100%;
+      margin-left: 0;
+    }
+    .intake-switch {
+      margin-left: 0;
+    }
+  }
+
+  @media (width < 50rem) {
+    .course-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .course-form > .btn {
+      margin-top: 0;
+    }
+    .intake {
+      margin-top: 2.5rem;
+    }
+    .intake-box {
+      min-height: 9rem;
+    }
+
+    /* Each item carries its own line, so the document is not a second scroller. */
+    .check-doc {
+      display: none;
+    }
+    .check-table,
+    .check-table tbody {
+      display: block;
+    }
+    .check-table thead {
+      display: none;
+    }
+    .check-table tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-block: 0.25rem;
+      border-bottom: 1px solid var(--glass-edge);
+    }
+    .check-table td {
+      height: auto;
+      padding: 0;
+      border: 0;
+    }
+    .check-table .check-group,
+    .check-table .check-group > td {
+      display: block;
+    }
+    /* The name shares the first line with the type and worth; its quoted
+       line and any warning take a line each below. */
+    .check-table td.check-name:has(.cell) {
+      display: contents;
+    }
+    .plan-page .check-name > .cell {
+      flex: 1;
+      width: 0;
+    }
+    .check-table .check-from,
+    .check-table .check-note {
+      display: block;
+      order: 2;
+      flex: 0 0 100%;
+      margin-top: -0.375rem;
+      padding: 0 0 0.25rem 2.5rem;
+      line-height: 1.4;
+    }
+    .check-name:not(:has(.cell)) {
+      flex: 1 0 calc(100% - 10.5rem);
+    }
+    .check-table .check-name:not(:has(.cell)) > .check-note {
+      margin-top: 0;
+      padding-left: 0;
+    }
+    .check-table .check-kind,
+    .check-table .check-course {
+      margin-left: 0.75rem;
+    }
+    .check-table .check-end {
+      min-width: 2.75rem;
+    }
+    /* A list names a course on every row, so the name keeps the first line. */
+    .check-table tr:has(> .check-course + .check-date) {
+      > .check-name > .cell {
+        flex: 1 0 calc(100% - 7rem);
+      }
+      > :is(.check-course, .check-kind) {
+        order: 3;
+      }
+      > .check-course {
+        margin-left: 2.5rem;
+      }
+      > .check-date {
+        order: 4;
+      }
+    }
+    .check-table .check-date {
+      order: 3;
+      margin-left: 2.5rem;
+    }
+    .check-table .check-time {
+      order: 4;
+      margin-left: 1rem;
+    }
+    .check-table .check-when {
+      order: 3;
+      margin-left: 2.5rem;
+      padding-bottom: 0.625rem;
+    }
+    .check-when > span {
+      display: inline;
+      margin-left: 0.5rem;
+    }
+    .check-table .check-when + .check-end {
+      order: 4;
+      margin-left: auto;
+      padding-bottom: 0.625rem;
+    }
+    .check-table tr[data-off] > .check-name > * {
+      opacity: 0.5;
+    }
+    .plan-page .cell {
+      font-size: 1rem;
+    }
+    .plan-page .cell[type='date'] {
+      width: 8.75rem;
+    }
+    .plan-page .cell[type='time'] {
+      width: 6.75rem;
+    }
+
+    .check-foot > p {
+      width: 100%;
+    }
+    .check-foot > p:empty {
+      display: none;
+    }
+    .check-foot > .btn-secondary {
+      min-width: var(--tap);
+    }
+    .check-foot > .btn-primary {
+      order: 1;
+    }
+    .check-foot > .btn-secondary {
+      order: 2;
+    }
+
+    .week-block {
+      padding: 0.25rem 0.125rem 0.25rem 0.375rem;
+      font-size: 0.6875rem;
+    }
+    .week-block > small {
+      display: none;
+    }
+    .months {
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .month-days {
+      font-size: 0.8125rem;
+    }
+    .month-days > span {
+      padding-block: 0.375rem;
+    }
+    .form-grid {
+      gap: 1.25rem;
+    }
+  }
+
+  @media (width < 24rem) {
+    .check-hit {
+      width: 2rem;
+    }
+    .check-table .check-from,
+    .check-table .check-note {
+      padding-left: 2rem;
+    }
+    .check-table :is(.check-date, .check-when) {
+      margin-left: 2rem;
+    }
+    .check-table .check-kind {
+      margin-left: 0.25rem;
+    }
+    .plan-page .cell::-webkit-calendar-picker-indicator {
+      display: none;
+    }
+    .plan-page .cell[type='date'] {
+      width: 7rem;
+    }
+    .plan-page .cell[type='time'] {
+      width: 5.5rem;
+    }
+  }
+
+  /* Under the tab bar's breakpoint, the add button stays in reach: held just
+     above the bar until the end of the list arrives. */
+  @media (width < 64rem) {
+    .check-foot {
+      position: sticky;
+      z-index: 10;
+      bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 1.25rem + var(--focus-bar-h, 0px));
+      margin-top: 1.25rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--glass-edge-hover);
+      border-radius: 0.4375rem;
+      background: var(--ink-800);
+    }
+  }
+}
+
+/* Unlayered, to beat folders.css, vision.css and the utilities on a button. */
+@media (width >= 64rem) {
+  .page-frame.plan-page {
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+/* A quiet action lines up with the text above it. */
+.plan-page .btn-secondary {
+  padding-inline: 0;
+}
+.plan-page .fold-grid {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  column-gap: 2rem;
+  margin-top: -3.25rem;
+  padding: 0;
+  background-image: none;
+}
+.plan-page .fold {
+  margin-bottom: 0.75rem;
+}
+@media (width < 80rem) {
+  .plan-page .fold-grid {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    column-gap: 1.25rem;
+    margin-top: -1.5rem;
+  }
+}
+@media (width < 48rem) {
+  .plan-page .fold-grid {
+    margin-top: -1rem;
+  }
+  .plan-page .fold {
+    margin-top: 22%;
+  }
+  .plan-page .fold-add {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .plan-page .fold-meta > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

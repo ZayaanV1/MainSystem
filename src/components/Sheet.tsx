@@ -79,6 +79,8 @@ interface SheetProps {
    * behaviour to learn at a breakpoint nobody chose to cross.
    */
   dock?: boolean;
+  /** Room for two columns on a wide screen, for a form that sits beside its own preview. */
+  wide?: boolean;
   /**
    * A selector for the element the sheet was opened from, whose words fly
    * into the sheet's title as it rises and back when it closes, such as the
@@ -114,7 +116,7 @@ interface SheetProps {
   bar?: ReactNode;
 }
 
-export function Sheet({ open: openProp, onClose, title, children, dock = false, flightFrom, titleInput, url, bar }: SheetProps) {
+export function Sheet({ open: openProp, onClose, title, children, dock = false, wide = false, flightFrom, titleInput, url, bar }: SheetProps) {
   const presence = useContext(Closing);
   const open = openProp && !presence?.closing;
   const panel = useRef<HTMLDivElement>(null);
@@ -309,7 +311,7 @@ export function Sheet({ open: openProp, onClose, title, children, dock = false, 
         // can turn solid over what passes under it.
         onScroll={bar ? (e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 4) : undefined}
         className={[
-          'sheet-panel sheet-stage relative w-full max-w-160 px-6 pb-8 pt-6',
+          `sheet-panel sheet-stage relative w-full ${wide ? 'max-w-160 lg:max-w-240' : 'max-w-160'} px-6 pb-8 pt-6`,
           // Docked: a column against the right edge rather than a slab across
           // the bottom. The border replaces the rounded top corners, which
           // read as "this rose from below" and would be a lie here.

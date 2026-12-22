@@ -18,7 +18,7 @@ import {
   type CoursePage as Page,
 } from '../lib/coursePage';
 import { courseGrades, gradeSummary, neededOnRest, neededSentence, withWhatIf } from '../lib/grades';
-import { courseVar, type Assignment, type Course } from '../lib/planner';
+import { courseVar, setEventMark, type Assignment, type Course } from '../lib/planner';
 import { moduleOn, usePreferences } from '../lib/preferences';
 import { formatDay, formatTime, localDayKey, todayKey } from '../lib/time';
 import { urgencyFor } from '../lib/urgency';
@@ -127,7 +127,17 @@ export function CoursePage({
             )}
           </SheetPresence>
 
-          {moduleOn('grades', prefs) && <Standing work={loaded.work} events={loaded.events} />}
+          {moduleOn('grades', prefs) && (
+            <Standing
+              work={loaded.work}
+              events={loaded.events}
+              onMark={(id, grade) => {
+                // Shown first, so the bar moves on the tap; the write is queued.
+                setLoaded((l) => l && { ...l, events: l.events.map((e) => (e.id === id ? { ...e, grade_percent: grade } : e)) });
+                void setEventMark(id, grade);
+              }}
+            />
+          )}
 
           <section className="mb-8">
             <SectionHead title="People and hours" />
@@ -312,7 +322,15 @@ function ComingUp({
  * standing would be with some marks filled in. Neither is saved or shown
  * unless asked.
  */
-function Standing({ work, events }: { work: Assignment[]; events: CourseEvent[] }) {
+function Standing({
+  work,
+  events,
+  onMark,
+}: {
+  work: Assignment[];
+  events: CourseEvent[];
+  onMark: (id: string, grade: number | null) => void;
+}) {
   const items = useMemo(
     () =>
       [
@@ -354,7 +372,10 @@ function Standing({ work, events }: { work: Assignment[]; events: CourseEvent[] 
         <span className="type-note text-text-mid">{gradeSummary(grades)}</span>
 
         <div className="flex flex-col">
-          {items.map((i) => (
+          {items.map((i) => events.some((e) => e.id === i.id) ? (
+            // An assignment's mark lives in its own editor; an exam has none.
+            <ExamMark key={i.id} exam={i} onMark={(g) => onMark(i.id, g)} />
+          ) : (
             <div key={i.id} className="flex items-baseline justify-between gap-3 py-1.5">
               <span className="min-w-0 truncate type-label text-text-hi">{i.title}</span>
               <span className="shrink-0 type-note tabular-nums text-text-low">
@@ -566,5 +587,54 @@ function Links({ links, onChange }: { links: CourseLink[]; onChange: (links: Cou
         </Button>
       </form>
     </section>
+  );
+}
+
+/** One weighted exam or presentation, and its mark once there is one. */
+function ExamMark({ exam, onMark }: { exam: { id: string; title: string; weight_percent: number | null; grade_percent: number | null }; onMark: (grade: number | null) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(exam.grade_percent === null ? '' : String(exam.grade_percent));
+  const value = draft.trim() === '' ? null : Number(draft);
+  const valid = value === null || (Number.isFinite(value) && value >= 0 && value <= 100);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5">
+      <span className="min-w-0 truncate type-label text-text-hi">
+        {exam.title} <span className="text-text-low">{exam.weight_percent}%</span>
+      </span>
+      {editing ? (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (!valid) return;
+            onMark(value);
+            setEditing(false);
+          }}
+        >
+          <label htmlFor={`mark-${exam.id}`} className="sr-only">
+            Mark for {exam.title}, as a percentage
+          </label>
+          <input
+            id={`mark-${exam.id}`}
+            type="text"
+            inputMode="decimal"
+            value={draft}
+            onChange={(ev) => setDraft(ev.target.value)}
+            aria-invalid={!valid || undefined}
+            placeholder="%"
+            autoFocus
+            className="well w-20 px-3 type-body"
+          />
+          <Button type="submit" variant="quiet" size="sm" disabled={!valid}>
+            Save
+          </Button>
+        </form>
+      ) : (
+        <Button variant="quiet" size="sm" onClick={() => setEditing(true)}>
+          {exam.grade_percent === null ? 'Add mark' : `scored ${exam.grade_percent}%`}
+        </Button>
+      )}
+    </div>
   );
 }

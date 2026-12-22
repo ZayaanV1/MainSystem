@@ -253,7 +253,8 @@
 .bw-blocks .bw-num { font-size: 2.25rem; }
 
 /* ---- rows and ticks ---- */
-.bw-rows { display: grid; gap: 9px; align-content: start; margin: 0; padding: 0; list-style: none; }
+/* minmax(0): a long title ends in an ellipsis rather than being cut by the edge. */
+.bw-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; align-content: start; margin: 0; padding: 0; list-style: none; }
 .bw-compact { gap: 6px; }
 .bw-cols { grid-template-columns: 1fr 1fr; column-gap: 14px; }
 .bw-row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -817,13 +818,7 @@ body > div:has(.bw-gallery) { transition: visibility 0s; }
 .bw-meta > .bw-urg { flex-shrink: 0; overflow: visible; }
 
 /* Rows that became buttons keep their row layout. */
-.bw-meta.bw-link { display: flex; }
-/* Small assignments: a long title ends in an ellipsis instead of running past
-   the widget's edge, where it was cut mid-letter in every theme. The track
-   would otherwise grow to the title's full width, and a button sizes to its
-   content unless it is told the row's width is the most it has. */
-.bw-compact:not(.bw-cols) { grid-template-columns: minmax(0, 1fr); }
-.bw-compact .bw-meta.bw-link { max-width: 100%; }
+.bw-meta.bw-link { display: flex; max-width: 100%; }
 
 /* "N more" under a cut list: hidden until WidgetFrame finds rows it could
    not show, then it fills the room the cut row left. */
