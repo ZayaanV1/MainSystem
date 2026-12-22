@@ -1663,3 +1663,78 @@ describe('a connected app\'s token is held to the consent page (0061)', () => {
     });
   });
 });
+
+describe('a connected app cannot delete planner items or write its own undo log (0064)', () => {
+  const WORK = 'aaaaaaaa-0064-4000-8000-000000000001';
+  const ITEM = 'aaaaaaaa-0064-4000-8000-000000000002';
+
+  it('cannot delete work, events, courses or the checklist, though the app itself can', async () => {
+    await db.exec(`
+      insert into public.assignments (id, user_id, title) values ('${WORK}', '${USER_A}', 'Lab 6 report');
+      insert into public.events (user_id, title, kind, starts_at) values ('${USER_A}', 'Midterm', 'exam', now());
+      insert into public.courses (user_id, name) values ('${USER_A}', 'Circuits');
+      insert into public.checklist_items (id, user_id, title) values ('${ITEM}', '${USER_A}', 'Pack calculator');
+      insert into public.goals (user_id, title, target) values ('${USER_A}', 'Finish the term', 4);
+    `);
+    try {
+      await asApp(USER_A, async () => {
+        for (const t of ['assignments', 'events', 'courses', 'checklist_items', 'goals']) {
+          await db.query(`delete from public.${t} where user_id = '${USER_A}'`);
+          expect((await db.query(`select 1 from public.${t}`)).rows.length, t).toBeGreaterThan(0);
+        }
+        // Writes other than deletes are untouched: the consent page offers them.
+        await db.query(`update public.assignments set title = 'Lab 6' where id = '${WORK}'`);
+        await db.query(`insert into public.assignments (user_id, title) values ('${USER_A}', 'From an app')`);
+      });
+      await asUser(USER_A, async () => {
+        await db.query(`delete from public.assignments where id = '${WORK}'`);
+        expect((await db.query(`select 1 from public.assignments where id = '${WORK}'`)).rows).toHaveLength(0);
+      });
+    } finally {
+      await db.exec(`
+        delete from public.assignments where user_id = '${USER_A}';
+        delete from public.events where user_id = '${USER_A}';
+        delete from public.courses where user_id = '${USER_A}';
+        delete from public.checklist_items where user_id = '${USER_A}';
+        delete from public.goals where user_id = '${USER_A}';
+      `);
+    }
+  });
+
+  it('can still untick the checklist', async () => {
+    await db.exec(`
+      insert into public.checklist_items (id, user_id, title) values ('${ITEM}', '${USER_A}', 'Pack calculator');
+      insert into public.checklist_completions (user_id, item_id, local_day) values ('${USER_A}', '${ITEM}', '2026-12-22');
+    `);
+    try {
+      await asApp(USER_A, async () => {
+        await db.query(`delete from public.checklist_completions where item_id = '${ITEM}'`);
+        expect((await db.query(`select 1 from public.checklist_completions where item_id = '${ITEM}'`)).rows).toHaveLength(0);
+      });
+    } finally {
+      await db.exec(`delete from public.checklist_items where id = '${ITEM}'`);
+    }
+  });
+
+  it('cannot write or rewrite connector_changes, so it cannot forge an undo', async () => {
+    const forge = `insert into public.connector_changes (user_id, tool, target_table, target_id, summary)
+                   values ('${USER_A}', 'add_work', 'assignments', '${WORK}', 'Added “Lab 6 report”')`;
+    await expect(asApp(USER_A, () => db.query(forge))).rejects.toThrow(/row-level security/);
+    await db.exec(`insert into public.connector_changes (id, user_id, client_id, tool, target_table, target_id, summary)
+                   values ('aaaaaaaa-0064-4000-8000-000000000003', '${USER_A}', 'claude-test', 'set_work_done', 'assignments', '${WORK}', 'Finished it')`);
+    try {
+      await asApp(USER_A, async () => {
+        await db.query(`update public.connector_changes set target_id = gen_random_uuid() where user_id = '${USER_A}'`);
+        const { rows } = await db.query<{ target_id: string }>(`select target_id from public.connector_changes where user_id = '${USER_A}'`);
+        expect(rows).toEqual([{ target_id: WORK }]);
+      });
+      // The app's own session still records and undoes.
+      await asUser(USER_A, async () => {
+        await db.query(forge);
+        await db.query(`update public.connector_changes set undone_at = now() where user_id = '${USER_A}'`);
+      });
+    } finally {
+      await db.exec(`delete from public.connector_changes where user_id = '${USER_A}'`);
+    }
+  });
+});

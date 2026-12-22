@@ -25,6 +25,9 @@ import { tokenClaims } from '../_shared/apptoken.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '';
+// For the writes a connected app's own token is refused (0064): change records,
+// rollbacks and undos, each scoped to the signed-in account by the caller.
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const RESOURCE = `${SUPABASE_URL}/functions/v1/mcp`;
 const METADATA_URL = `${RESOURCE}/oauth-protected-resource`;
 // A request is one JSON-RPC message; tool arguments are short. Anything larger is not ours.
@@ -89,7 +92,10 @@ Deno.serve(async (req) => {
   const { data: settings } = await db.from('app_settings').select('timezone').eq('user_id', userData.user.id).maybeSingle();
   const tz = ((settings?.timezone as string | null) ?? 'UTC').trim() || 'UTC';
 
-  const ctx: ConnectorCtx = { db, userId: userData.user.id, clientId, tz, now: new Date() };
+  const admin = SERVICE_ROLE_KEY
+    ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+    : undefined;
+  const ctx: ConnectorCtx = { db, admin, userId: userData.user.id, clientId, tz, now: new Date() };
   // No deletes here: the consent page promises a connected app cannot delete.
   const response = await handleRpc(message, [...ALL_TOOLS, ...SHARE_ABOOD_TOOLS].filter((t) => !t.destructive), ctx, {
     name: 'student-planner',

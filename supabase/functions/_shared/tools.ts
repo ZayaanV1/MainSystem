@@ -8,8 +8,10 @@ import {
   must,
   record,
   resolveCourse,
+  rollbackInsert,
   when,
   workOut,
+  writer,
   type ConnectorCtx,
 } from './connector.ts';
 import { replan } from './autoplan.ts';
@@ -291,7 +293,7 @@ const addStep = tool({
     const row = await must(
       ctx.db.from('subtasks').insert({ user_id: ctx.userId, assignment_id: workId, title, done: false, position: (last?.[0]?.position ?? -1) + 1 }).select('id').single(),
     );
-    await commit(ctx, 'add_step', 'subtasks', row.id, null, `Added the step “${title}” to “${work.title}”`, () => ctx.db.from('subtasks').delete().eq('id', row.id));
+    await commit(ctx, 'add_step', 'subtasks', row.id, null, `Added the step “${title}” to “${work.title}”`, () => rollbackInsert(ctx, 'subtasks', row.id));
     return json({ added_step: { id: row.id, title } });
   },
 });
@@ -354,7 +356,7 @@ const addCourse = tool({
     const row = await must(
       ctx.db.from('courses').insert({ user_id: ctx.userId, name, code, colour_index: (existing.length % 8) + 1 }).select('id, name, code').single(),
     );
-    await commit(ctx, 'add_course', 'courses', row.id, null, `Added the course ${code ?? name}`, () => ctx.db.from('courses').delete().eq('id', row.id));
+    await commit(ctx, 'add_course', 'courses', row.id, null, `Added the course ${code ?? name}`, () => rollbackInsert(ctx, 'courses', row.id));
     return json({ added_course: row });
   },
 });
@@ -467,7 +469,7 @@ const updateCoursePage = tool({
     await must(ctx.db.from('course_pages').upsert({ course_id: id, user_id: ctx.userId, ...(before ?? {}), ...patch }));
     const old = before ? pick(before, patch) : null;
     await commit(ctx, 'update_course_page', 'course_pages', id, old, 'Changed a course page', () =>
-      old ? update(ctx, 'course_pages', id, old) : ctx.db.from('course_pages').delete().eq('course_id', id),
+      old ? update(ctx, 'course_pages', id, old) : rollbackInsert(ctx, 'course_pages', id),
     );
     return json({ updated_course_page: Object.keys(patch).filter((k) => k !== 'updated_at') });
   },
@@ -628,7 +630,7 @@ const addChecklistItem = tool({
         .select('id')
         .single(),
     );
-    await commit(ctx, 'add_checklist_item', 'checklist_items', row.id, null, `Added “${title}” to the checklist`, () => ctx.db.from('checklist_items').delete().eq('id', row.id));
+    await commit(ctx, 'add_checklist_item', 'checklist_items', row.id, null, `Added “${title}” to the checklist`, () => rollbackInsert(ctx, 'checklist_items', row.id));
     return json({ added_checklist_item: { id: row.id, title } });
   },
 });
@@ -787,7 +789,7 @@ const sortInbox = tool({
         .single(),
     );
     await update(ctx, 'inbox_items', id, { triaged_at: ctx.now.toISOString(), converted_to: work.id });
-    await commit(ctx, 'sort_inbox', 'assignments', work.id, null, `Added “${title}” from the inbox`, () => ctx.db.from('assignments').delete().eq('id', work.id));
+    await commit(ctx, 'sort_inbox', 'assignments', work.id, null, `Added “${title}” from the inbox`, () => rollbackInsert(ctx, 'assignments', work.id));
     await commit(ctx, 'sort_inbox', 'inbox_items', id, old, `Sorted “${String(item.body).slice(0, 80)}” into work`, () => update(ctx, 'inbox_items', id, old));
     return json({ added: workOut(work, courses, ctx.tz), plan: await replanAfter(ctx) });
   },
@@ -824,7 +826,7 @@ const addGoal = tool({
         .select('id')
         .single(),
     );
-    await commit(ctx, 'add_goal', 'goals', row.id, null, `Added the goal “${title}”`, () => ctx.db.from('goals').delete().eq('id', row.id));
+    await commit(ctx, 'add_goal', 'goals', row.id, null, `Added the goal “${title}”`, () => rollbackInsert(ctx, 'goals', row.id));
     return json({ added_goal: { id: row.id, title } });
   },
 });
@@ -1118,7 +1120,7 @@ const undoLast = tool({
     if (!rows.length) return json({ unchanged: 'There is nothing to undo.' });
     const undone: string[] = [];
     for (const c of rows) {
-      await applyUndo(ctx.db, ctx.userId, c, ctx.now);
+      await applyUndo(writer(ctx), ctx.userId, c, ctx.now);
       undone.push(c.summary);
     }
     return json({ undone, plan: await replanAfter(ctx) });
