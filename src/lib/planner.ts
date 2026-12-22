@@ -1186,7 +1186,7 @@ export async function loadWeightedWork(): Promise<{
     events: (exams.data ?? []).map((e) => ({
       ...(e as WeightedEvent),
       weight_percent: e.weight_percent === null ? null : Number(e.weight_percent),
-      grade_percent: e.grade_percent === null ? null : Number(e.grade_percent),
+      grade_percent: e.grade_percent == null ? null : Number(e.grade_percent),
     })),
     failed: Boolean(work.error || exams.error),
   };
