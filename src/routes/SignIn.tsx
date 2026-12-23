@@ -427,6 +427,10 @@ function GlassSignIn({ initialMode, linkError, onClose }: { initialMode: Mode; l
                   <a className="wl-link" href="/privacy.html" target="_blank" rel="noopener">
                     How your data is kept
                   </a>
+                  {' · '}
+                  <a className="wl-link" href="/terms.html" target="_blank" rel="noopener">
+                    Terms
+                  </a>
                 </>
               )}
             </p>
