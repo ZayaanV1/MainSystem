@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { KnottDemo } from '../components/KnottDemo';
 import { KnotWordmark } from '../components/KnotWordmark';
 import '../styles/welcome.css';
 import '../styles/showcase.css';
 
 /**
  * What the two public pages share (the welcome page and /notch): the bar, the
- * footer, and the drawn product screens.
+ * footer, the demo window and the drawn feature panels.
  *
- * The screens are drawn rather than photographed, so they stay sharp at any
+ * The panels are drawn rather than photographed, so they stay sharp at any
  * density, follow light and dark, and can only ever show sample coursework.
  * Each one draws something the app really does; change it when the app does.
  *
@@ -76,174 +77,13 @@ function useRise<T extends HTMLElement>() {
   return [ref, p] as const;
 }
 
-const LOAD = [
-  { d: 'Today', m: 150, on: true },
-  { d: 'Fri', m: 60 },
-  { d: 'Sat', m: 0 },
-  { d: 'Sun', m: 45 },
-  { d: 'Mon', m: 120 },
-  { d: 'Tue', m: 90 },
-  { d: 'Wed', m: 0 },
-];
-
-function TodayScreen() {
-  return (
-    <div className="ts">
-      <div className="ts-top">
-        <span className="ts-pill">Thu, Oct 16 · 2:05 p.m.</span>
-        <span className="ts-search">
-          <i>/</i> Search work, classes, courses <kbd>⌘</kbd>
-          <kbd>K</kbd>
-        </span>
-        <span className="ts-avatar">A</span>
-      </div>
-      <div className="ts-rail" aria-hidden>
-        <b />
-        <i />
-        <i data-on />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="ts-main">
-        <p className="ts-hi">Good afternoon</p>
-        <p className="ts-sub">Thursday, October 16 · 5 things due this week</p>
-        <div className="ts-tiles">
-          <div className="ts-tile ts-tile-due">
-            <small>Next due · 9 h left</small>
-            <strong>Lab 5 report</strong>
-            <span>
-              <em className="ts-dot" style={{ '--c': 'var(--c-1)' } as CSSProperties} />
-              COEN 311 <span className="ts-r">Today 23:59</span>
-            </span>
-          </div>
-          <div className="ts-tile">
-            <small>Up next · starts in</small>
-            <strong>
-              55<sub>m</sub>
-            </strong>
-            <span>
-              ENGR 213 tutorial <span className="ts-r">3:00 – 3:50 p.m.</span>
-            </span>
-          </div>
-          <div className="ts-tile">
-            <small>Open work</small>
-            <strong>6</strong>
-            <span>
-              5 due this week <span className="ts-r ts-ok">None late</span>
-            </span>
-          </div>
-          <div className="ts-tile">
-            <small>Checklist today</small>
-            <strong>
-              2<sub>of 4</sub>
-            </strong>
-            <span className="ts-seg">
-              <i data-on />
-              <i data-on />
-              <i />
-              <i />
-            </span>
-          </div>
-        </div>
-        <div className="ts-mid">
-          <div className="ts-card ts-load">
-            <b>This week’s load</b>
-            <small>5 due in seven days · 7.8 h estimated</small>
-            <div className="ts-bars">
-              {LOAD.map((l) => (
-                <div key={l.d} data-on={l.on || undefined}>
-                  <span style={{ height: `${(l.m / 150) * 100}%` }} />
-                  <em>{l.d}</em>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="ts-card ts-day">
-            <b>Today</b>
-            <small>Thursday, Oct 16</small>
-            <ul>
-              <li>
-                <time>10:15</time>
-                <span style={{ '--c': 'var(--c-1)' } as CSSProperties}>
-                  COEN 311 lecture<small>H-937 · 10:15 – 11:30</small>
-                </span>
-              </li>
-              <li>
-                <time>3:00</time>
-                <span style={{ '--c': 'var(--c-3)' } as CSSProperties}>
-                  ENGR 213 tutorial<small>FG-B055 · 3:00 – 3:50</small>
-                </span>
-              </li>
-              <li>
-                <time>5:30</time>
-                <span className="ts-plan">
-                  Lab 5 report<small>Planned · 90 min</small>
-                </span>
-              </li>
-              <li>
-                <time>8:00</time>
-                <span className="ts-plan">
-                  Chapter 6 reading<small>Planned · 40 min</small>
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="ts-low">
-          <div className="ts-card ts-work">
-            <b>
-              Assignments <span className="ts-r">6 open</span>
-            </b>
-            <ul>
-              <li>
-                <em className="ts-dot" style={{ '--c': 'var(--c-1)' } as CSSProperties} />
-                Lab 5 report<span className="ts-due ts-crit">Today 23:59</span>
-              </li>
-              <li>
-                <em className="ts-dot" style={{ '--c': 'var(--c-3)' } as CSSProperties} />
-                Webwork 8<span className="ts-due ts-crit">Tomorrow 11:59 a.m.</span>
-              </li>
-              <li>
-                <em className="ts-dot" style={{ '--c': 'var(--c-3)' } as CSSProperties} />
-                Problem set 4<span className="ts-due ts-urg">Mon 11:59 a.m.</span>
-              </li>
-              <li>
-                <em className="ts-dot" style={{ '--c': 'var(--c-6)' } as CSSProperties} />
-                Essay outline<span className="ts-due ts-far">Oct 29</span>
-              </li>
-            </ul>
-          </div>
-          <div className="ts-card ts-check">
-            <b>Checklist</b>
-            <ul>
-              <li data-done>Review lecture 9 notes</li>
-              <li data-done>Email TA about lab marks</li>
-              <li>Pack calculator for Wednesday</li>
-              <li>30 minutes of practice problems</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function ProductWindow() {
   const [ref, p] = useRise<HTMLDivElement>();
   const tilt = (1 - p) * 18;
   const scale = 0.94 + p * 0.06;
   return (
     <div ref={ref} className="sc-window-wrap">
-      <div className="sc-window" aria-hidden style={{ transform: `perspective(1600px) rotateX(${tilt}deg) scale(${scale})` }}>
-        <div className="sc-chrome">
-          <i />
-          <i />
-          <i />
-          <span>Knott</span>
-        </div>
-        <TodayScreen />
-      </div>
+      <KnottDemo still={motionless()} windowStyle={{ transform: `perspective(1600px) rotateX(${tilt}deg) scale(${scale})` }} />
     </div>
   );
 }

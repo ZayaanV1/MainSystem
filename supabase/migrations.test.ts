@@ -1536,11 +1536,48 @@ describe('the AI budget reserves a slot in one step (0045)', () => {
 
   it('is not callable by a signed-in user or by anyone signed out', async () => {
     const r = await db.query<{ a: boolean; b: boolean; c: boolean }>(
-      `select has_function_privilege('authenticated', 'public.reserve_ai_use(uuid, text, text, integer, integer)', 'execute') as a,
-              has_function_privilege('anon', 'public.reserve_ai_use(uuid, text, text, integer, integer)', 'execute') as b,
+      `select has_function_privilege('authenticated', 'public.reserve_ai_use(uuid, text, text, integer, integer, integer, text[])', 'execute') as a,
+              has_function_privilege('anon', 'public.reserve_ai_use(uuid, text, text, integer, integer, integer, text[])', 'execute') as b,
               has_function_privilege('authenticated', 'public.release_ai_use(uuid, text, text)', 'execute') as c`,
     );
     expect(r.rows[0]).toEqual({ a: false, b: false, c: false });
+  });
+});
+
+describe('an account has one daily total across kinds (0063)', () => {
+  const U = '77777777-7777-7777-7777-000000000003';
+  const OTHER = '77777777-7777-7777-7777-000000000004';
+  const day = '2026-12-17';
+  const KINDS = ['chat', 'summary', 'lesson'];
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${U}', 'total@example.com'), ('${OTHER}', 'total2@example.com')`);
+  });
+
+  const reserve = async (u: string, kind: string, total: number | null) =>
+    (
+      await db.query<{ n: number }>(
+        `select public.reserve_ai_use($1, $2, $3, 10, null, $4::integer, array[${KINDS.map((k) => `'${k}'`).join(', ')}]) as n`,
+        [u, day, kind, total],
+      )
+    ).rows[0].n;
+
+  it('stops at the total even when each kind is under its own limit', async () => {
+    const got = [await reserve(U, 'chat', 4), await reserve(U, 'summary', 4), await reserve(U, 'lesson', 4), await reserve(U, 'chat', 4)];
+    expect(got).toEqual([1, 1, 1, 2]);
+    // Four calls of three kinds have spent a total of four: the next is -3, not -1.
+    expect(await reserve(U, 'summary', 4)).toBe(-3);
+    const stored = await db.query<{ n: number }>(`select sum(count)::int as n from public.ai_usage where user_id = '${U}' and local_day = '${day}'`);
+    expect(stored.rows[0].n).toBe(4);
+  });
+
+  it('leaves kinds outside the total alone, and other accounts too', async () => {
+    expect(await reserve(U, 'embed', 4)).toBe(1);
+    expect(await reserve(OTHER, 'chat', 4)).toBe(1);
+  });
+
+  it('works as before when no total is given', async () => {
+    expect(await reserve(U, 'chat', null)).toBe(3);
   });
 });
 
@@ -1661,5 +1698,102 @@ describe('a connected app\'s token is held to the consent page (0061)', () => {
       await db.query(`insert into public.telegram_link_codes (code, user_id) values ('abcdefghijklmnopqrst', '${USER_A}')`);
       await db.query(`select public.issue_bridge_token()`);
     });
+  });
+});
+
+describe('a connected app cannot delete planner items or write its own undo log (0064)', () => {
+  const WORK = 'aaaaaaaa-0064-4000-8000-000000000001';
+  const ITEM = 'aaaaaaaa-0064-4000-8000-000000000002';
+
+  it('cannot delete work, events, courses or the checklist, though the app itself can', async () => {
+    await db.exec(`
+      insert into public.assignments (id, user_id, title) values ('${WORK}', '${USER_A}', 'Lab 6 report');
+      insert into public.events (user_id, title, kind, starts_at) values ('${USER_A}', 'Midterm', 'exam', now());
+      insert into public.courses (user_id, name) values ('${USER_A}', 'Circuits');
+      insert into public.checklist_items (id, user_id, title) values ('${ITEM}', '${USER_A}', 'Pack calculator');
+      insert into public.goals (user_id, title, target) values ('${USER_A}', 'Finish the term', 4);
+    `);
+    try {
+      await asApp(USER_A, async () => {
+        for (const t of ['assignments', 'events', 'courses', 'checklist_items', 'goals']) {
+          await db.query(`delete from public.${t} where user_id = '${USER_A}'`);
+          expect((await db.query(`select 1 from public.${t}`)).rows.length, t).toBeGreaterThan(0);
+        }
+        // Writes other than deletes are untouched: the consent page offers them.
+        await db.query(`update public.assignments set title = 'Lab 6' where id = '${WORK}'`);
+        await db.query(`insert into public.assignments (user_id, title) values ('${USER_A}', 'From an app')`);
+      });
+      await asUser(USER_A, async () => {
+        await db.query(`delete from public.assignments where id = '${WORK}'`);
+        expect((await db.query(`select 1 from public.assignments where id = '${WORK}'`)).rows).toHaveLength(0);
+      });
+    } finally {
+      await db.exec(`
+        delete from public.assignments where user_id = '${USER_A}';
+        delete from public.events where user_id = '${USER_A}';
+        delete from public.courses where user_id = '${USER_A}';
+        delete from public.checklist_items where user_id = '${USER_A}';
+        delete from public.goals where user_id = '${USER_A}';
+      `);
+    }
+  });
+
+  it('can still untick the checklist', async () => {
+    await db.exec(`
+      insert into public.checklist_items (id, user_id, title) values ('${ITEM}', '${USER_A}', 'Pack calculator');
+      insert into public.checklist_completions (user_id, item_id, local_day) values ('${USER_A}', '${ITEM}', '2026-12-22');
+    `);
+    try {
+      await asApp(USER_A, async () => {
+        await db.query(`delete from public.checklist_completions where item_id = '${ITEM}'`);
+        expect((await db.query(`select 1 from public.checklist_completions where item_id = '${ITEM}'`)).rows).toHaveLength(0);
+      });
+    } finally {
+      await db.exec(`delete from public.checklist_items where id = '${ITEM}'`);
+    }
+  });
+
+  it('cannot write or rewrite connector_changes, so it cannot forge an undo', async () => {
+    const forge = `insert into public.connector_changes (user_id, tool, target_table, target_id, summary)
+                   values ('${USER_A}', 'add_work', 'assignments', '${WORK}', 'Added “Lab 6 report”')`;
+    await expect(asApp(USER_A, () => db.query(forge))).rejects.toThrow(/row-level security/);
+    await db.exec(`insert into public.connector_changes (id, user_id, client_id, tool, target_table, target_id, summary)
+                   values ('aaaaaaaa-0064-4000-8000-000000000003', '${USER_A}', 'claude-test', 'set_work_done', 'assignments', '${WORK}', 'Finished it')`);
+    try {
+      await asApp(USER_A, async () => {
+        await db.query(`update public.connector_changes set target_id = gen_random_uuid() where user_id = '${USER_A}'`);
+        const { rows } = await db.query<{ target_id: string }>(`select target_id from public.connector_changes where user_id = '${USER_A}'`);
+        expect(rows).toEqual([{ target_id: WORK }]);
+      });
+      // The app's own session still records and undoes.
+      await asUser(USER_A, async () => {
+        await db.query(forge);
+        await db.query(`update public.connector_changes set undone_at = now() where user_id = '${USER_A}'`);
+      });
+    } finally {
+      await db.exec(`delete from public.connector_changes where user_id = '${USER_A}'`);
+    }
+  });
+});
+
+describe('the security advisor\'s findings (0065)', () => {
+  it('pins the search path of every trigger function it flagged', async () => {
+    const { rows } = await db.query<{ proname: string; config: string | null }>(`
+      select proname, array_to_string(proconfig, ',') as config from pg_proc
+       where pronamespace = 'public'::regnamespace
+         and proname in ('touch_updated_at', 'return_doses', 'take_doses', 'limit_assignment_files')
+       order by proname`);
+    expect(rows).toEqual([
+      { proname: 'limit_assignment_files', config: 'search_path=public' },
+      { proname: 'return_doses', config: 'search_path=public' },
+      { proname: 'take_doses', config: 'search_path=public' },
+      { proname: 'touch_updated_at', config: 'search_path=public' },
+    ]);
+  });
+
+  it('keeps the touched triggers working', async () => {
+    await db.exec(`insert into public.assignments (user_id, title) values ('${USER_A}', 'advisor check')`);
+    await db.exec(`update public.assignments set title = 'advisor check 2' where user_id = '${USER_A}'`);
+    await db.exec(`delete from public.assignments where user_id = '${USER_A}'`);
   });
 });
