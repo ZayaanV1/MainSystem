@@ -320,6 +320,9 @@ async function must<T>(q: PromiseLike<{ data: T; error: { message: string } | nu
 
 const BLOCK_COLUMNS = 'id, assignment_id, starts_at, minutes, state, pinned, done_minutes, reason';
 
+/** The unique key of a block (0066): one per piece of work per start time. */
+const ONE_BLOCK_PER_SLOT = 'user_id,assignment_id,starts_at';
+
 /**
  * Read everything the engine needs, plan, and write the difference.
  *
@@ -422,11 +425,13 @@ export async function replan(db: Db, userId: string, tz: string, now: Date = new
   }
   let addedRows: PlanBlockRow[] = [];
   if (toAdd.length) {
-    // Every key on every row (PGRST102).
+    // Every key on every row (PGRST102). A replan running at the same moment
+    // may have added the same block already (0066): that copy stands, and
+    // only the rows actually written come back.
     addedRows = await must<PlanBlockRow[]>(
       db
         .from('planned_blocks')
-        .insert(
+        .upsert(
           toAdd.map((p) => ({
             user_id: userId,
             assignment_id: p.assignment_id,
@@ -436,6 +441,7 @@ export async function replan(db: Db, userId: string, tz: string, now: Date = new
             state: 'planned',
             pinned: false,
           })),
+          { onConflict: ONE_BLOCK_PER_SLOT, ignoreDuplicates: true },
         )
         .select(BLOCK_COLUMNS),
     );
@@ -466,7 +472,7 @@ export async function undoReplan(db: Db, userId: string, undo: NonNullable<Repla
   const back = undo.removed.filter((b) => b.state === 'planned' && Date.parse(b.starts_at) > Date.now());
   if (back.length) {
     await must(
-      db.from('planned_blocks').insert(
+      db.from('planned_blocks').upsert(
         back.map((b) => ({
           user_id: userId,
           assignment_id: b.assignment_id,
@@ -476,6 +482,7 @@ export async function undoReplan(db: Db, userId: string, undo: NonNullable<Repla
           state: 'planned',
           pinned: true,
         })),
+        { onConflict: ONE_BLOCK_PER_SLOT, ignoreDuplicates: true },
       ),
     );
   }
