@@ -389,7 +389,7 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
           .from('subtasks')
           .insert(steps.map((st, i) => ({ user_id: ctx.userId, assignment_id: row.id, title: st.title, done: false, position: i })));
         if (error) {
-          await ctx.db.from('assignments').delete().eq('id', row.id);
+          await rollbackInsert(ctx, 'assignments', row.id);
           throw new Error(error.message);
         }
       }
