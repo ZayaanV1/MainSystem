@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.56 has no browser build for the newer ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       VITE_SUPABASE_URL: https://ci.invalid
