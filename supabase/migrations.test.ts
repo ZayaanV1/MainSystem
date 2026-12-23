@@ -756,7 +756,9 @@ describe('data is not readable across users', () => {
     await expect(
       asUser(USER_A, () =>
         db.query(
-          `insert into public.notification_channels (user_id, kind) values ('${USER_B}', 'telegram')`,
+          // Channels are no longer client-writable at all (0067), so this
+          // uses a table the app does write.
+          `insert into public.assignments (user_id, title) values ('${USER_B}', 'not mine')`,
         ),
       ),
     ).rejects.toThrow(/row-level security/i);
@@ -1626,6 +1628,57 @@ describe('sharing Abood with a connected app (0054)', () => {
   });
 });
 
+describe('a Telegram chat is linked only by a code (0067)', () => {
+  it('does not let an account write its own Telegram routing', async () => {
+    await expect(
+      asUser(USER_A, () =>
+        db.query(
+          `insert into public.notification_channels (user_id, kind, config)
+           values ('${USER_A}', 'telegram', '{"chat_id":"555"}')`,
+        ),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('does not let an account repoint a channel it already has', async () => {
+    await db.exec(
+      `insert into public.notification_channels (user_id, kind, config) values ('${USER_A}', 'telegram', '{"chat_id":"601"}')`,
+    );
+    await expect(
+      asUser(USER_A, () =>
+        db.query(`update public.notification_channels set config = '{"chat_id":"602"}' where user_id = '${USER_A}'`),
+      ),
+    ).rejects.toThrow();
+    await db.exec(`delete from public.notification_channels where user_id = '${USER_A}'`);
+  });
+
+  it('still lets an account read and remove its own channel', async () => {
+    await db.exec(
+      `insert into public.notification_channels (user_id, kind, config) values ('${USER_A}', 'telegram', '{"chat_id":"701"}')`,
+    );
+    const read = await asUser(USER_A, () => db.query(`select 1 from public.notification_channels where user_id = '${USER_A}'`));
+    expect(read.rows.length).toBe(1);
+    const gone = await asUser(USER_A, async () => {
+      await db.query(`delete from public.notification_channels where user_id = '${USER_A}'`);
+      return db.query(`select 1 from public.notification_channels where user_id = '${USER_A}'`);
+    });
+    expect(gone.rows.length).toBe(0);
+    await db.exec(`delete from public.notification_channels where user_id = '${USER_A}'`);
+  });
+
+  it('links one chat to one account at most', async () => {
+    await db.exec(
+      `insert into public.notification_channels (user_id, kind, config) values ('${USER_A}', 'telegram', '{"chat_id":"801"}')`,
+    );
+    await expect(
+      db.query(
+        `insert into public.notification_channels (user_id, kind, config) values ('${USER_B}', 'telegram', '{"chat_id":"801"}')`,
+      ),
+    ).rejects.toThrow(/duplicate key|unique/);
+    await db.exec(`delete from public.notification_channels where config->>'chat_id' = '801'`);
+  });
+});
+
 describe('a connected app\'s token is held to the consent page (0061)', () => {
   it('cannot delete the account, though the app itself can', async () => {
     await expect(asApp(USER_A, () => db.query(`select public.delete_own_account()`))).rejects.toThrow(/connected app/);
@@ -1690,7 +1743,8 @@ describe('a connected app\'s token is held to the consent page (0061)', () => {
 
   it('cannot open a new door to Abood or a new place for the digest', async () => {
     await expect(asApp(USER_A, () => db.query(`insert into public.telegram_link_codes (code, user_id) values ('abcdefghijklmnopqrst', '${USER_A}')`))).rejects.toThrow(/row-level security/);
-    await expect(asApp(USER_A, () => db.query(`insert into public.notification_channels (user_id, kind, config) values ('${USER_A}', 'telegram', '{"chat_id":"1"}')`))).rejects.toThrow(/row-level security/);
+    // Refused to every client since 0067, connected app or not.
+    await expect(asApp(USER_A, () => db.query(`insert into public.notification_channels (user_id, kind, config) values ('${USER_A}', 'telegram', '{"chat_id":"1"}')`))).rejects.toThrow(/row-level security|permission denied/);
     await expect(asApp(USER_A, () => db.query(`select public.issue_bridge_token()`))).rejects.toThrow(/connected app/);
     await expect(asApp(USER_A, () => db.query(`select public.issue_share_token()`))).rejects.toThrow(/connected app/);
     // The app's own session still makes each of them.
