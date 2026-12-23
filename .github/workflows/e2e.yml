@@ -1,0 +1,42 @@
+name: e2e
+
+# The Playwright suite, against the in-memory sample account in e2e/harness,
+# so it needs no backend and no secrets. Not on every push: it takes several
+# minutes of Actions time. Run it from the Actions tab, or push a branch whose
+# name starts with e2e-.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['e2e-*']
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_SUPABASE_URL: https://ci.invalid
+      VITE_SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-results.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: |
+            e2e-results.json
+            test-results/
+          retention-days: 7
