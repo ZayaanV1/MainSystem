@@ -1773,6 +1773,9 @@ describe('a connected app cannot delete planner items or write its own undo log 
     } finally {
       await db.exec(`delete from public.connector_changes where user_id = '${USER_A}'`);
     }
+  });
+});
+
 describe('the security advisor\'s findings (0065)', () => {
   it('pins the search path of every trigger function it flagged', async () => {
     const { rows } = await db.query<{ proname: string; config: string | null }>(`
