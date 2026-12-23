@@ -4,8 +4,11 @@ import {
   bytesToB64url,
   decryptPayload,
   encryptPayload,
+  isPushService,
+  sendWebPush,
   vapidAuthHeader,
 } from '../../supabase/functions/_shared/channels/webpush';
+import { afterEach, vi } from 'vitest';
 
 /**
  * Web Push crypto cannot be verified against a live push service from a
@@ -193,5 +196,40 @@ describe('RFC 8292 VAPID', () => {
         subject: 'mailto:a@b.c',
       }),
     ).rejects.toThrow(/65-byte uncompressed/);
+  });
+});
+
+describe('only real push services are sent to', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('accepts the endpoints browsers hand out', () => {
+    expect(isPushService('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    expect(isPushService('https://web.push.apple.com/QH8')).toBe(true);
+    expect(isPushService('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true);
+    expect(isPushService('https://wns2-par02p.notify.windows.com/w/?token=x')).toBe(true);
+  });
+
+  it('refuses anything else a client could save', () => {
+    expect(isPushService('http://fcm.googleapis.com/fcm/send/abc')).toBe(false);
+    expect(isPushService('https://169.254.169.254/latest/meta-data')).toBe(false);
+    expect(isPushService('https://localhost:5432/')).toBe(false);
+    expect(isPushService('https://fcm.googleapis.com.evil.example/x')).toBe(false);
+    expect(isPushService('https://evilpush.apple.com.example/x')).toBe(false);
+    expect(isPushService('https://notapush.apple.com@evil.example/x')).toBe(false);
+    expect(isPushService('https://fcm.googleapis.com:8443/x')).toBe(false);
+    expect(isPushService('not a url')).toBe(false);
+  });
+
+  it('retires an unknown endpoint without contacting it', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const keys = { publicKey: 'p', privateKey: 'k', subject: 'mailto:owner@example.com' };
+    const r = await sendWebPush(
+      { title: 't', body: 'b' } as Parameters<typeof sendWebPush>[0],
+      { endpoint: 'http://10.0.0.1/', p256dh: 'x', auth: 'y' },
+      keys,
+    );
+    expect(r).toMatchObject({ ok: false, dead: true });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

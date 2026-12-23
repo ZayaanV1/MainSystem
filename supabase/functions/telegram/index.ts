@@ -56,6 +56,7 @@ async function tg(method: string, body: Record<string, unknown>): Promise<Respon
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
     });
   } catch {
     return null;

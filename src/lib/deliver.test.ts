@@ -346,7 +346,7 @@ describe('Web Push devices', () => {
   }
 
   it('counts one device succeeding as delivered', async () => {
-    const db = await withDevices(['https://push.example/a', 'https://push.example/b']);
+    const db = await withDevices(['https://fcm.googleapis.com/fcm/send/a', 'https://fcm.googleapis.com/fcm/send/b']);
     stubFetch((url) => ({ status: url.endsWith('/a') ? 500 : 201 }));
 
     const out = await deliver(deps(db), 'u1', 'digest', '2026-08-15', MSG);
@@ -356,17 +356,17 @@ describe('Web Push devices', () => {
   it('deletes an endpoint that returns 410 Gone', async () => {
     // Routine on iOS rather than exceptional: offloading the PWA invalidates
     // the subscription with no error anywhere.
-    const db = await withDevices(['https://push.example/a', 'https://push.example/b']);
+    const db = await withDevices(['https://fcm.googleapis.com/fcm/send/a', 'https://fcm.googleapis.com/fcm/send/b']);
     stubFetch((url) => ({ status: url.endsWith('/a') ? 410 : 201 }));
 
     await deliver(deps(db), 'u1', 'digest', '2026-08-15', MSG);
 
     const left = db.tables.push_subscriptions.map((s) => s.endpoint);
-    expect(left).toEqual(['https://push.example/b']);
+    expect(left).toEqual(['https://fcm.googleapis.com/fcm/send/b']);
   });
 
   it('records a success timestamp on the device that worked', async () => {
-    const db = await withDevices(['https://push.example/a']);
+    const db = await withDevices(['https://fcm.googleapis.com/fcm/send/a']);
     stubFetch(() => ({ status: 201 }));
 
     await deliver(deps(db), 'u1', 'digest', '2026-08-15', MSG);
@@ -375,7 +375,7 @@ describe('Web Push devices', () => {
   });
 
   it('retires the channel only when every device is gone', async () => {
-    const db = await withDevices(['https://push.example/a', 'https://push.example/b']);
+    const db = await withDevices(['https://fcm.googleapis.com/fcm/send/a', 'https://fcm.googleapis.com/fcm/send/b']);
     stubFetch(() => ({ status: 410 }));
 
     await deliver(deps(db), 'u1', 'digest', '2026-08-15', MSG);
@@ -387,7 +387,7 @@ describe('Web Push devices', () => {
   it('keeps the channel alive when one device is gone and another is merely failing', async () => {
     // Otherwise reinstalling the app on one device would permanently disable
     // push everywhere.
-    const db = await withDevices(['https://push.example/a', 'https://push.example/b']);
+    const db = await withDevices(['https://fcm.googleapis.com/fcm/send/a', 'https://fcm.googleapis.com/fcm/send/b']);
     stubFetch((url) => ({ status: url.endsWith('/a') ? 410 : 500 }));
 
     await deliver(deps(db), 'u1', 'digest', '2026-08-15', MSG);
