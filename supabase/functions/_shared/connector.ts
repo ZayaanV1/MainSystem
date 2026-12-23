@@ -29,6 +29,13 @@ type Db = any;
 
 export interface ConnectorCtx {
   db: Db;
+  /**
+   * A service-role client for the writes a connected app's own token may not
+   * make (0064): its change records, the rollback of a write whose record
+   * failed, and an undo. Every use is scoped to userId. Absent where db is
+   * already trusted (Abood runs on the service role).
+   */
+  admin?: Db;
   userId: string;
   clientId: string | null;
   tz: string;
@@ -122,8 +129,22 @@ export function dueInstant(dayKey: DayKey, hhmm: string | null, tz: string): str
   return wallClockToUTC(dayKey, h, m, 0, tz).toISOString();
 }
 
+/** The client for writes a connected app's token is refused (0064). */
+export function writer(ctx: ConnectorCtx): Db {
+  return ctx.admin ?? ctx.db;
+}
+
+/**
+ * Take back a row this request just inserted, when its change record could
+ * not be written. Through writer(), because a connected app cannot delete.
+ */
+export async function rollbackInsert(ctx: ConnectorCtx, table: string, id: string): Promise<void> {
+  const key = table === 'course_pages' ? 'course_id' : 'id';
+  await writer(ctx).from(table).delete().eq('user_id', ctx.userId).eq(key, id);
+}
+
 export async function record(ctx: ConnectorCtx, tool: string, table: string, id: string, before: unknown, summary: string) {
-  const { error } = await ctx.db.from('connector_changes').insert({
+  const { error } = await writer(ctx).from('connector_changes').insert({
     user_id: ctx.userId,
     client_id: ctx.clientId,
     tool,
@@ -347,7 +368,7 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
       );
       const err = await record(ctx, 'add_work', 'assignments', row.id, null, `Added “${title}”`);
       if (err) {
-        await ctx.db.from('assignments').delete().eq('id', row.id);
+        await rollbackInsert(ctx, 'assignments', row.id);
         throw new Error(err.message);
       }
       return json({ added: workOut(row, courses, ctx.tz) });
@@ -399,7 +420,7 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
       );
       const err = await record(ctx, 'add_event', 'events', row.id, null, `Added the event “${title}”`);
       if (err) {
-        await ctx.db.from('events').delete().eq('id', row.id);
+        await rollbackInsert(ctx, 'events', row.id);
         throw new Error(err.message);
       }
       return json({ added: eventOut(row, courses, ctx.tz) });
@@ -415,7 +436,7 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
       const row = await must(ctx.db.from('inbox_items').insert({ user_id: ctx.userId, body: text, source: 'claude' }).select('id').single());
       const err = await record(ctx, 'add_to_inbox', 'inbox_items', row.id, null, `Put “${text.slice(0, 80)}” in the inbox`);
       if (err) {
-        await ctx.db.from('inbox_items').delete().eq('id', row.id);
+        await rollbackInsert(ctx, 'inbox_items', row.id);
         throw new Error(err.message);
       }
       return json({ added_to_inbox: { id: row.id, text } });

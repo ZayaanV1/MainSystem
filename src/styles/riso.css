@@ -63,6 +63,7 @@
 
     /* ---- buttons: one ink, the other beside it; a press registers them ---- */
     .btn-primary:not(.theme-mini:not(.look-riso) *) {
+      color: var(--on-accent);
       background: var(--riso-1);
       box-shadow: var(--riso-reg) var(--riso-reg) 0 var(--riso-2-line);
     }
@@ -250,6 +251,13 @@
   background:
     radial-gradient(circle, var(--ink-500) 0 0.75px, transparent 1.35px) 0 0 / 4px 4px,
     radial-gradient(circle, var(--ink-500) 0 0.75px, transparent 1.35px) 2px 2px / 4px 4px;
+}
+
+/* The chosen option in a switch sits on a halftone, not the accent capsule,
+   so its label takes the text colour. Outside the layer: the default label
+   colour comes from calendar.css, which is unlayered. */
+:is(:root[data-look='riso'], .look-riso) .style-opt[aria-checked='true']:not(.theme-mini:not(.look-riso) *) {
+  color: var(--text-hi);
 }
 
 /* ---- the widget board (board.css is unlayered and loads later) ---- */
