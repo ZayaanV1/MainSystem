@@ -42,6 +42,7 @@ import { formatDay, localDayKey, todayKey, type DayKey } from './lib/time';
 // Signed-in opens, which are nearly all of them, never show this.
 const SignIn = lazyRetry(() => import('./routes/SignIn'), (m) => m.SignIn);
 const NewPassword = lazyRetry(() => import('./routes/SignIn'), (m) => m.NewPassword);
+const ConfirmLink = lazyRetry(() => import('./routes/SignIn'), (m) => m.ConfirmLink);
 const OAuthConsent = lazyRetry(() => import('./routes/OAuthConsent'), (m) => m.OAuthConsent);
 const NotchPage = lazyRetry(() => import('./routes/NotchPage'), (m) => m.NotchPage);
 const CommandPalette = lazyRetry(() => import('./components/CommandPalette'), (m) => m.CommandPalette);
@@ -157,7 +158,7 @@ function changeScreen(
 }
 
 function Shell() {
-  const { session, loading, recovering } = useAuth();
+  const { session, loading, recovering, pendingLink } = useAuth();
   // Effects key on the account, not the session object: a token refresh or a
   // return to the tab hands over a new object for the same person, and that
   // re-ran the whole start-up (three settings reads and a reload of the day).
@@ -517,6 +518,14 @@ function Shell() {
     return (
       <Suspense fallback={null}>
         <NotchPage />
+      </Suspense>
+    );
+
+  // A sign-in link that answers nothing started here asks first, signed in or out.
+  if (pendingLink)
+    return (
+      <Suspense fallback={null}>
+        <ConfirmLink />
       </Suspense>
     );
 

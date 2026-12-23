@@ -692,6 +692,53 @@ export function NewPassword() {
 }
 
 /**
+ * A sign-in link held for a yes (see authLink.ts).
+ *
+ * Shown when a link answers no sign-in started on this device, or would
+ * replace the account already signed in. It names the account the link
+ * belongs to, so a link someone else made for their own account cannot
+ * quietly become the planner this person keeps writing into.
+ */
+export function ConfirmLink() {
+  const { pendingLink, acceptLink, declineLink } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!pendingLink) return null;
+  const who = pendingLink.email ?? 'another account';
+
+  return (
+    <main className="signin">
+      <Tickets />
+      <div className="signin-brand">
+        <h1 className="signin-word">Check this link</h1>
+        <p className="signin-line">
+          {pendingLink.current
+            ? `You are signed in as ${pendingLink.current}. This link would switch you to ${who}.`
+            : `This link signs you in as ${who}.`}{' '}
+          Continue only if you asked for it.
+        </p>
+      </div>
+      <div className="mat mat-raised signin-card">
+        <Button
+          type="button"
+          variant="primary"
+          full
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void acceptLink();
+          }}
+        >
+          {busy ? 'Signing in' : `Continue as ${who}`}
+        </Button>
+        <button type="button" className="signin-forgot" onClick={declineLink}>
+          {pendingLink.current ? `Stay as ${pendingLink.current}` : 'Not now'}
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/**
  * Three tickets, drifting: the app's own slips in miniature, so the screen
  * says what this is before the words do. Decorative, and hidden from screen
  * readers, which get the heading instead.
