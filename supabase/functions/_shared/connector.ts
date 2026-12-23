@@ -1,4 +1,5 @@
 import { int, str, day, time, bool, uuid, ToolError, type ToolDef } from './mcp.ts';
+import { estimateFrom, minutesLabel, readSteps, MAX_STEPS } from './booking.ts';
 import { addDays, endOfDayUTC, formatTime, localDayKey, localHourMinute, startOfDayUTC, wallClockToUTC, type DayKey } from './time.ts';
 
 /**
@@ -329,7 +330,7 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
   {
     name: 'add_work',
     description:
-      "Add an assignment or other piece of work. Only the title is required. A due date without a time means the end of that day. Dates and times are the user's local time.",
+      "Add an assignment or other piece of work. Only the title is required. A due date without a time means the end of that day. Dates and times are the user's local time. Steps, when given, are saved with it in order; with no estimate, minutes on every step make its estimate, so study time can be booked for it.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -339,6 +340,17 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
         due_time: { type: 'string', description: 'HH:MM, 24-hour' },
         estimate_minutes: { type: 'integer', minimum: 5, maximum: 6000 },
         notes: { type: 'string' },
+        steps: {
+          type: 'array',
+          maxItems: MAX_STEPS,
+          description: 'The work split into concrete steps, in order, each with rough minutes',
+          items: {
+            type: 'object',
+            properties: { title: { type: 'string' }, minutes: { type: 'integer', minimum: 5, maximum: 240 } },
+            required: ['title'],
+            additionalProperties: false,
+          },
+        },
       },
       required: ['title'],
       additionalProperties: false,
@@ -351,6 +363,9 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
       if (dueTime && !dueDay) throw new ToolError('A due time needs a due date.');
       const courses = await loadCourses(ctx);
       const courseId = resolveCourse(courses, str(args, 'course', { max: 120 }));
+      const { steps, problem } = readSteps(args.steps);
+      if (problem) throw new ToolError(problem);
+      const estimate = estimateFrom(int(args, 'estimate_minutes', 5, 6000), steps);
       const row = await must(
         ctx.db
           .from('assignments')
@@ -360,18 +375,34 @@ export const CONNECTOR_TOOLS: ToolDef<ConnectorCtx>[] = [
             course_id: courseId,
             due_at: dueDay ? dueInstant(dueDay, dueTime, ctx.tz) : null,
             due_has_time: Boolean(dueTime),
-            effort_minutes: int(args, 'estimate_minutes', 5, 6000),
+            effort_minutes: estimate.minutes,
             notes: str(args, 'notes', { max: 2000 }),
           })
           .select('id, title, course_id, due_at, due_has_time, status, effort_minutes, grade_percent')
           .single(),
       );
-      const err = await record(ctx, 'add_work', 'assignments', row.id, null, `Added “${title}”`);
+      // The steps belong to the work, so one undo of the add removes them too
+      // (subtasks cascade with their assignment). A failure takes the work
+      // back with it rather than leaving it half made.
+      if (steps.length) {
+        const { error } = await ctx.db
+          .from('subtasks')
+          .insert(steps.map((st, i) => ({ user_id: ctx.userId, assignment_id: row.id, title: st.title, done: false, position: i })));
+        if (error) {
+          await rollbackInsert(ctx, 'assignments', row.id);
+          throw new Error(error.message);
+        }
+      }
+      const parts = [steps.length ? `${steps.length} step${steps.length === 1 ? '' : 's'}` : '', estimate.fromSteps && estimate.minutes ? `about ${minutesLabel(estimate.minutes)}, from its steps` : '']
+        .filter(Boolean)
+        .join(', ');
+      const summary = parts ? `Added “${title}” (${parts})` : `Added “${title}”`;
+      const err = await record(ctx, 'add_work', 'assignments', row.id, null, summary);
       if (err) {
         await rollbackInsert(ctx, 'assignments', row.id);
         throw new Error(err.message);
       }
-      return json({ added: workOut(row, courses, ctx.tz) });
+      return json({ added: workOut(row, courses, ctx.tz), steps: steps.map((st) => st.title) });
     },
   },
   {

@@ -2440,6 +2440,28 @@ Deliberately not built: the prototype's Heavy and Light ink switch, and load
 dots on Schedule's week strip, which keeps its bars (neutral for every day
 but today, as everywhere).
 
+### Texting work to Abood, and courses from calendars — Dec 2026 (branch `abood-steps-and-calendar-courses`, not merged)
+
+Two of the competitor comparison's first three recommendations, moved off the
+17 Dec branch `knott-standout-features` (PR #2) onto main as it stood on
+22 Dec. The third, exam prep that grows toward the exam, conflicts with main's
+own exam work (the overlay and "Exam sessions stay on their own days") and
+stays on PR #2. No migrations.
+- **Text in work, get it planned.** Abood's add_work takes `steps` (up to 8,
+  each 5 to 240 min) saved as subtasks; with no estimate of their own the sum
+  of fully sized steps becomes the estimate. After a turn that added or
+  changed work, the reply gains one line per piece saying when study time is
+  booked ("Booked for “X”: Mon, Dec 14, 2:00 – 3:00 p.m.; …"), what is missing
+  ("no estimate, so no study time is booked") or what does not fit before it is
+  due (`_shared/booking.ts`). The times come from `planned_blocks`, never from
+  the model.
+- **Courses and deadlines from the calendars** (`lib/courseImport.ts`,
+  Settings > Calendars, "Add courses and deadlines from these"). Upcoming
+  subscribed-calendar events name courses by code; codes the planner does not
+  know (archived ones count as known) become courses, and untracked deadlines
+  become work filed under them, all from one list to untick. Each calendar is
+  then synced once so its classes pick up the new courses.
+
 ## Phase 0 — done, verified 17 Aug 2026
 
 The gate is met. A scheduled server job delivered a real notification to the phone. Verified in production, not inferred:

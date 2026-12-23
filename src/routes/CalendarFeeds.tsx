@@ -3,6 +3,9 @@ import { SectionHead } from '../components/SectionHead';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Field } from '../components/Field';
+import { SheetPresence } from '../components/Sheet';
+import { useAuth } from '../lib/auth';
+import { CourseImport } from './CourseImport';
 import {
   addFeed,
   loadFeeds,
@@ -56,6 +59,8 @@ export function CalendarFeeds({ onChanged }: CalendarFeedsProps) {
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   /** The feed being renamed, and the name as typed so far. */
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
+  const [importing, setImporting] = useState(false);
+  const userId = useAuth().session?.user.id ?? '';
 
   const reload = useCallback(async () => {
     const { feeds: rows, error } = await loadFeeds();
@@ -219,8 +224,31 @@ export function CalendarFeeds({ onChanged }: CalendarFeedsProps) {
               </div>
             ))}
           </Card>
+          <div className="mt-3">
+            <Button variant="secondary" disabled={!userId} onClick={() => setImporting(true)}>
+              Add courses and deadlines from these
+            </Button>
+          </div>
         </div>
       )}
+
+      <SheetPresence>
+        {importing && feeds && (
+        <CourseImport
+          userId={userId}
+          feedIds={feeds.map((f) => f.id)}
+          onClose={() => setImporting(false)}
+          onAdded={(courses, deadlines) => {
+            const parts = [
+              courses ? `${courses} ${courses === 1 ? 'course' : 'courses'}` : '',
+              deadlines ? `${deadlines} ${deadlines === 1 ? 'deadline' : 'deadlines'}` : '',
+            ].filter(Boolean);
+            setNote(`${parts.join(' and ')} added from your calendars.`);
+            onChanged();
+          }}
+        />
+        )}
+      </SheetPresence>
 
       {note && (
         <p className="mb-3 px-4 type-note text-text-mid" role="status">
