@@ -1775,3 +1775,25 @@ describe('a connected app cannot delete planner items or write its own undo log 
     }
   });
 });
+
+describe('the security advisor\'s findings (0065)', () => {
+  it('pins the search path of every trigger function it flagged', async () => {
+    const { rows } = await db.query<{ proname: string; config: string | null }>(`
+      select proname, array_to_string(proconfig, ',') as config from pg_proc
+       where pronamespace = 'public'::regnamespace
+         and proname in ('touch_updated_at', 'return_doses', 'take_doses', 'limit_assignment_files')
+       order by proname`);
+    expect(rows).toEqual([
+      { proname: 'limit_assignment_files', config: 'search_path=public' },
+      { proname: 'return_doses', config: 'search_path=public' },
+      { proname: 'take_doses', config: 'search_path=public' },
+      { proname: 'touch_updated_at', config: 'search_path=public' },
+    ]);
+  });
+
+  it('keeps the touched triggers working', async () => {
+    await db.exec(`insert into public.assignments (user_id, title) values ('${USER_A}', 'advisor check')`);
+    await db.exec(`update public.assignments set title = 'advisor check 2' where user_id = '${USER_A}'`);
+    await db.exec(`delete from public.assignments where user_id = '${USER_A}'`);
+  });
+});
