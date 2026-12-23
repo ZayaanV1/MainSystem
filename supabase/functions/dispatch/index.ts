@@ -45,6 +45,7 @@ import {
 } from '../_shared/reminders.ts';
 import type { VapidKeys } from '../_shared/channels/webpush.ts';
 import { isConnectedAppToken } from '../_shared/apptoken.ts';
+import { forEachAccount } from '../_shared/eachAccount.ts';
 
 const env = (k: string): string => Deno.env.get(k) ?? '';
 
@@ -212,9 +213,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (error) return json({ error: error.message }, 500);
 
-    const results = [];
+    const results: unknown[] = [];
 
-    for (const settings of rows) {
+    await forEachAccount(rows, 'digest', results, async (settings) => {
       const localDay = localDayKey(now, settings.timezone);
 
       const { count } = await admin
@@ -229,7 +230,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       if (!decision.send) {
         results.push({ user: settings.user_id, sent: false, reason: decision.reason });
-        continue;
+        return;
       }
 
       /*
@@ -284,12 +285,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         minutesLate: decision.minutesLate,
         errors: outcome.errors,
       });
-    }
+    });
 
     // The weekly review runs on the same pass but is independent of the
     // digest: both can go out on the same morning, and neither failing should
     // stop the other.
-    for (const settings of rows) {
+    await forEachAccount(rows, 'weekly', results, async (settings) => {
       const localDay = localDayKey(now, settings.timezone);
 
       const { count } = await admin
@@ -301,7 +302,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .eq('status', 'sent');
 
       const decision = decideWeekly(settings, now, (count ?? 0) > 0);
-      if (!decision.send) continue;
+      if (!decision.send) return;
 
       const msg = buildWeekly(await gatherWeekly(admin, settings.user_id, decision.localDay, settings.timezone));
       const outcome = await deliver(deps, settings.user_id, 'weekly', decision.localDay, msg);
@@ -312,18 +313,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
         channel: outcome.channel,
         errors: outcome.errors,
       });
-    }
+    });
 
     // Escalations and reminders run independently of the digest and of each
     // other: different hours, different idempotency keys, and no reason for
     // one to block another.
-    for (const settings of rows) {
+    await forEachAccount(rows, 'escalations', results, async (settings) => {
       const escalated = await runEscalations(admin, deps, settings, now);
       if (escalated.length) results.push({ user: settings.user_id, escalations: escalated });
-
+    });
+    await forEachAccount(rows, 'reminders', results, async (settings) => {
       const reminded = await runReminders(admin, deps, settings, now);
       if (reminded.length) results.push({ user: settings.user_id, reminders: reminded });
-    }
+    });
 
     return json({ ran: 'scheduled', at: now.toISOString(), results });
   }
