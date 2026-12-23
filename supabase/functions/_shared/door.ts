@@ -1,7 +1,7 @@
 import { askAbood, learn } from './abood.ts';
 import { geminiProvider } from './llm/gemini.ts';
 import { groqProvider } from './llm/groq.ts';
-import { withFallback } from './llm/chain.ts';
+import { gated, withFallback } from './llm/chain.ts';
 import { relayProvider } from './llm/relay.ts';
 import { meterFor, release, reserve, standDownMessage } from './budget.ts';
 import { localDayKey } from './time.ts';
@@ -131,7 +131,11 @@ export async function converse(opts: {
   const provider = relayed
     ? relayProvider(relayed)
     : groqKey
-      ? withFallback(groqProvider(groqKey, env('GROQ_MODEL') || undefined), gemini)
+      ? withFallback(
+          groqProvider(groqKey, env('GROQ_MODEL') || undefined),
+          // A shared Gemini answer behind the account's own Groq key takes a slot (chain.ts, gated).
+          ownGroq && !ownGemini ? gated(gemini, meterFor(admin, userId, 'chat', today, false)) : gemini,
+        )
       : gemini;
   const onOwnKey = Boolean(ownGroq || (!groqKey && ownGemini));
 

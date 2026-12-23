@@ -38,7 +38,7 @@ import { readBody } from '../_shared/body.ts';
 import { looksLikeDeadline, untrackedDeadlines } from '../_shared/deadline.ts';
 import { meterFor, release, reserve, standDownMessage, type AiKind, type Reservation } from '../_shared/budget.ts';
 import { groqProvider } from '../_shared/llm/groq.ts';
-import { withFallback } from '../_shared/llm/chain.ts';
+import { gated, withFallback } from '../_shared/llm/chain.ts';
 import { isConnectedAppToken } from '../_shared/apptoken.ts';
 
 const env = (k: string): string => Deno.env.get(k) ?? '';
@@ -313,8 +313,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const groqKey = ownGroq ?? env('GROQ_API_KEY');
   // Groq first when there is a key, with Gemini behind it: a Groq failure used
   // to end the question even with a working Gemini key beside it.
+  // Behind the account's own Groq key, a shared Gemini answer is a shared
+  // call, so it takes a slot from the daily budget first (chain.ts, gated).
+  const chatFallback =
+    ownGroq && !ownKey
+      ? gated(provider, meterFor(admin, userData.user.id, 'chat', localDayKey(new Date(), accountTz), false))
+      : provider;
   const chatProvider = groqKey
-    ? withFallback(groqProvider(groqKey, env('GROQ_MODEL') || undefined), provider)
+    ? withFallback(groqProvider(groqKey, env('GROQ_MODEL') || undefined), chatFallback)
     : provider;
 
   /*
