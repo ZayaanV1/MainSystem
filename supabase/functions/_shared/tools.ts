@@ -459,7 +459,9 @@ const updateCoursePage = tool({
     const add = args.add_link as { label?: unknown; url?: unknown } | undefined;
     if (add) {
       if (typeof add.label !== 'string' || typeof add.url !== 'string' || !/^https?:\/\//i.test(add.url)) throw new ToolError('A link needs a label and an https:// address.');
-      links = [...links, { label: add.label.slice(0, 80), url: add.url.slice(0, 2000) }].slice(0, 30);
+      // 30 is the check on course_pages.links (migration 0037).
+      if (links.length >= 30) throw new ToolError('This course page already holds 30 links, so this one was not saved. Remove one first.');
+      links = [...links, { label: add.label.slice(0, 80), url: add.url.slice(0, 2000) }];
       patch.links = links;
     }
     const remove = str(args, 'remove_link', { max: 80 });

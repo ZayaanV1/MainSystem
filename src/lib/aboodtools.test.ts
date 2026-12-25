@@ -72,6 +72,22 @@ describe('the tool layer', () => {
   });
 });
 
+describe('a full course page', () => {
+  it('refuses a 31st link instead of dropping it and reporting it saved', async () => {
+    const links = Array.from({ length: 30 }, (_, i) => ({ label: `L${i}`, url: 'https://x.test' }));
+    const query = (data: unknown) => {
+      const q: Record<string, unknown> = { then: (ok: (r: unknown) => void) => ok({ data, error: null }) };
+      for (const m of ['select', 'eq', 'order', 'limit', 'maybeSingle']) q[m] = () => q;
+      return q;
+    };
+    const db = {
+      from: (table: string) => query(table === 'course_pages' ? { notes: '', office_hours: '', contacts: '', links } : [{ id: REAL, code: 'COEN 231', name: 'Discrete' }]),
+    };
+    const run = ALL_TOOLS.find((t) => t.name === 'update_course_page')!.run;
+    await expect(run({ course: 'COEN 231', add_link: { label: 'Brief', url: 'https://x.test/b' } }, { db, userId: 'u1', now: new Date() } as never)).rejects.toThrow(/30 links/);
+  });
+});
+
 describe('undo of a delete', () => {
   it('puts the row back, then what it took with it', () => {
     const steps = undoSteps({
