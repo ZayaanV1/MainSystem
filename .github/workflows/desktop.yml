@@ -1,9 +1,9 @@
 name: desktop
 
-# Builds the desktop shell for macOS and Windows and puts both on one rolling
-# release, tagged `desktop`, under fixed names. The welcome page links to
-# releases/download/desktop/Knot-mac.dmg and Knot-windows.msi, so those links
-# never need a version number. The shell loads the deployed site (see
+# Builds the desktop shell for macOS and Windows and puts both on this repo's
+# rolling release, tagged `desktop`, under fixed names. The welcome page links to
+# the same names on the public Knott repo: once a build finishes, run
+# scripts/publish-desktop.sh to copy them there. The shell loads the deployed site (see
 # src-tauri/src/main.rs), so it only needs rebuilding when the shell itself
 # changes: run this from the Actions tab, or push a desktop-v* tag.
 #
@@ -25,9 +25,9 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            asset: Knot-mac.dmg
+            asset: Knott-mac.dmg
           - os: windows-latest
-            asset: Knot-windows.msi
+            asset: Knott-windows.msi
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

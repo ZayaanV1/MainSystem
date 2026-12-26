@@ -46,21 +46,22 @@ type Mode = 'in' | 'up';
 const MIN_PASSWORD = 6;
 
 /**
- * Fixed names on one rolling release, which .github/workflows/desktop.yml
- * rebuilds, so these links never need to know a version number.
+ * Fixed names on one rolling release of the public Knott repo, so these links
+ * never need to know a version number. .github/workflows/desktop.yml builds the
+ * files and scripts/publish-desktop.sh puts them there.
  */
 const DOWNLOADS = [
   {
     os: 'mac',
     label: 'Download for Mac',
     note: 'Apple silicon and Intel, as a .dmg',
-    href: 'https://github.com/ZayaanV1/MainSystem/releases/download/desktop/Knot-mac.dmg',
+    href: 'https://github.com/ZayaanV1/Knott/releases/download/desktop/Knott-mac.dmg',
   },
   {
     os: 'win',
     label: 'Download for Windows',
     note: 'Installer, as an .msi',
-    href: 'https://github.com/ZayaanV1/MainSystem/releases/download/desktop/Knot-windows.msi',
+    href: 'https://github.com/ZayaanV1/Knott/releases/download/desktop/Knott-windows.msi',
   },
 ] as const;
 
