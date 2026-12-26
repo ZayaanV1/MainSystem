@@ -123,6 +123,17 @@
   font-display: swap;
   src: url('/fonts/Kodchasan-600.woff2') format('woff2');
 }
+/* Moonhitch, a choice for titles. Each letter is one strand that ducks under
+   itself. Drawn wide: at 94% a title takes about the room Poppins did.
+   Creative direction by Zayaan Vastani; OFL, public/fonts/Moonhitch-OFL.txt. */
+@font-face {
+  font-family: 'Moonhitch';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  size-adjust: 94%;
+  src: url('/fonts/Moonhitch-var.woff2') format('woff2');
+}
 /* One variable file. It used to be declared three times under three names,
    so the same 26 KB could download three times. Range kept at 400-600 so
    bolder text renders as it did. */

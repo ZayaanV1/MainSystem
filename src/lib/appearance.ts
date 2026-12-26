@@ -55,12 +55,12 @@ export type TabTransition = 'quick' | 'slide';
  * knott-all is that hand at every size. The rest are ready-made faces.
  */
 export type TextFont = 'knott' | 'knott-all' | 'park' | 'solway' | 'aleo' | 'kodchasan';
-/** How thick the lettering of titles and big numbers is drawn. */
-export type TitleWeight = 'heavy' | 'light';
+/** What titles and big numbers are set in: the Knott lettering, in one of two weights, or Moonhitch. */
+export type TitleFont = 'heavy' | 'light' | 'moonhitch';
 
 export interface Appearance {
   text: TextFont;
-  titles: TitleWeight;
+  titles: TitleFont;
   slip: SlipStyle;
   glass: GlassLevel;
   /** Glass that eases its blur in and out as surfaces appear. The most expensive option. */
@@ -114,7 +114,7 @@ const KEY = 'planner.appearance';
 
 const OPTIONS: { [K in keyof Appearance]: readonly Appearance[K][] } = {
   text: ['knott', 'knott-all', 'park', 'solway', 'aleo', 'kodchasan'],
-  titles: ['heavy', 'light'],
+  titles: ['heavy', 'light', 'moonhitch'],
   slip: ['list', 'ticket', 'glass'],
   glass: ['off', 'bars', 'surfaces'],
   animatedBlur: [true, false],

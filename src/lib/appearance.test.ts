@@ -27,6 +27,8 @@ describe('parseAppearance', () => {
     expect(parseAppearance(null)).toMatchObject({ text: 'knott', titles: 'heavy' });
     expect(parseAppearance('{"text":"aleo","titles":"light","version":2}')).toMatchObject({ text: 'aleo', titles: 'light' });
     expect(parseAppearance('{"text":"comic","version":2}').text).toBe('knott');
+    expect(parseAppearance('{"titles":"moonhitch","version":2}')).toMatchObject({ text: 'knott', titles: 'moonhitch' });
+    expect(parseAppearance('{"titles":"comic","version":2}').titles).toBe('heavy');
   });
 
   it('keeps no motion at all when chosen', () => {

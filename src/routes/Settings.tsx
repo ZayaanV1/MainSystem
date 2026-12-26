@@ -42,7 +42,7 @@ import { Field } from '../components/Field';
 import { loadDigestSettings, type DigestSettings as DigestSettingsRow } from '../lib/planner';
 import { deleteAccount, hasOwnApiKey, hasOwnGroqKey, setOwnApiKey, setOwnGroqKey } from '../lib/account';
 import { OWN_FACE, SKINS, applyTheme, readTheme, writeTheme, type ThemeChoice } from '../lib/theme';
-import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition, type TextFont, type TitleWeight } from '../lib/appearance';
+import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition, type TextFont, type TitleFont } from '../lib/appearance';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/auth';
 import { exportCsv, exportJson } from '../lib/export';
@@ -456,7 +456,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
       rows: [
         { id: 'theme', label: 'Theme', value: summary.look, find: 'colour color scheme palette light dark mode system dot matrix risograph split-flap plain' },
         { id: 'glass', label: 'Wallpaper and glass', value: summary.glass, find: 'wallpaper background photo blur see-through dim frost smoke dock sidebar lift' },
-        { id: 'fonts', label: 'Fonts', value: summary.fonts, find: 'typeface lettering text title weight bold solway aleo kodchasan national park' },
+        { id: 'fonts', label: 'Fonts', value: summary.fonts, find: 'typeface lettering text title weight bold solway aleo kodchasan national park moonhitch' },
         { id: 'layouts', label: 'Layouts', value: summary.layouts, find: 'work slip ticket schedule week calendar style bubble hours ledger rail' },
         { id: 'motion', label: 'Motion and effects', value: summary.motion, find: 'animation transition slide quick translucency reduce' },
       ],
@@ -1018,13 +1018,14 @@ function FontsPage() {
     <>
       {own && <p className="mb-6 px-1 type-note text-text-mid">{own} has a typeface of its own, so these show once you pick another theme or scheme.</p>}
       <OptionGroup title="Titles" bare>
-        <PictureCards<TitleWeight>
-          label="How thick titles are"
+        <PictureCards<TitleFont>
+          label="Lettering for titles"
           value={look.titles}
           onChange={(v) => setAppearance({ titles: v })}
           options={[
             { value: 'heavy', name: 'Heavy', art: <span className="font-sample" data-face="heavy">Monday</span> },
             { value: 'light', name: 'Light', art: <span className="font-sample" data-face="light">Monday</span> },
+            { value: 'moonhitch', name: 'Moonhitch', art: <span className="font-sample" data-face="moonhitch">Monday</span> },
           ]}
         />
       </OptionGroup>

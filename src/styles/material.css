@@ -434,6 +434,10 @@ textarea.well {
   font-family: var(--font-display);
   letter-spacing: -0.03em;
 }
+/* Moonhitch has a lowercase and accents, so it can set those too. */
+:root[data-titles='moonhitch'] .page-title-words:not(.theme-mini *) {
+  font-family: var(--font-letter);
+}
 
 /* A section head in the ledger's manner: the title, a count set in display
    numerals, and a rule that runs out to the right and fades. */
@@ -1146,7 +1150,7 @@ textarea.well {
   font-family: var(--font-letter);
   font-size: min(
     clamp(1.75rem, 1.3rem + 2.4vw, 3rem),
-    calc((100cqi - 12rem) / (var(--len, 9) * 0.6))
+    calc((100cqi - 12rem) / (var(--len, 9) * var(--letter-em, 0.6)))
   );
   font-weight: 700;
   letter-spacing: var(--letter-track, -0.04em);
@@ -1177,7 +1181,7 @@ textarea.well {
   }
 
   .month-title {
-    font-size: max(1.25rem, min(1.75rem, calc((100cqi - 9.25rem) / (var(--len, 9) * 0.6))));
+    font-size: max(1.25rem, min(1.75rem, calc((100cqi - 9.25rem) / (var(--len, 9) * var(--letter-em, 0.6)))));
   }
 }
 
@@ -4954,6 +4958,7 @@ label.cell:active {
 }
 .font-sample[data-face='heavy'] { font-family: 'Knott Lettering Heavy'; font-size: 1.75rem; }
 .font-sample[data-face='light'] { font-family: 'Knott Lettering'; font-size: 1.75rem; }
+.font-sample[data-face='moonhitch'] { font-family: 'Moonhitch'; font-size: 1.75rem; font-weight: 700; }
 .font-sample[data-face|='knott'] { font-family: 'Knott Text'; }
 .font-sample[data-face='knott'] small { font-family: 'National Park'; }
 .font-sample[data-face='solway'] { font-family: 'Solway'; }
