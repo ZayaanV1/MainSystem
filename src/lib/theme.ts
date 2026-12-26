@@ -136,6 +136,9 @@ export type Skin =
   | 'velvet'
   | 'vision';
 
+/** Schemes set in a typeface of their own, which Settings > Fonts leaves alone (tokens.css). */
+export const OWN_FACE: readonly Skin[] = ['letterpress', 'instrument', 'fjord', 'contrast', 'arc', 'cupertino', 'field', 'kraft'];
+
 export const SKINS: { id: Skin; name: string; line: string; reference: string }[] = [
   { id: 'cloisonne', name: 'Cloisonné', line: 'Burnt orange and phthalo, enamel lit from inside', reference: 'Cloisonné enamel' },
   { id: 'letterpress', name: 'Letterpress', line: 'Press-blue ink on laid paper, set in a serif', reference: 'A letterpress proof' },

@@ -237,7 +237,7 @@ function build() {
   const cmap = new Map([[32, 1], [160, 1]]);
   for (const ch of chars) {
     let c = contours(G[ch]); const xs = c.flat().map((p) => p[0]); let lo = Math.min(...xs), hi = Math.max(...xs);
-    let sb = text ? 6 : 4.5, adv = hi - lo + 2 * sb, dx = sb - lo;
+    let sb = text ? 5 : 4.5, adv = hi - lo + 2 * sb, dx = sb - lo;
     if (/\d/.test(ch)) { adv = 64; dx = (64 - (hi - lo)) / 2 - lo; }
     c = c.map((k) => { const q = k.map(([x, y]) => [Math.round((x + dx) * SCALE), Math.round((BASE - y) * SCALE)]); return q.filter((p, i) => { const o = q[(i + 1) % q.length]; return p[0] !== o[0] || p[1] !== o[1]; }); });
     cmap.set(ch.codePointAt(0), glyphs.length); if (!text && /[A-Z]/.test(ch)) cmap.set(ch.toLowerCase().charCodeAt(0), glyphs.length);

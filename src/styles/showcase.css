@@ -26,6 +26,7 @@
 }
 
 .sc-h2 {
+  font-family: var(--font-display);
   max-width: 22ch;
   font-weight: 500;
   font-size: clamp(2rem, 3.6vw, 3.25rem);
@@ -1411,4 +1412,15 @@ a.sc-btn:hover {
   .cs {
     justify-self: start;
   }
+}
+
+/* Names to press take the control face, whether they are links or buttons; the
+   line under each stays in the text face. */
+.sc-dl-row > * {
+  font-family: var(--font-sans);
+}
+.sc-dl-row b,
+.sc-qa dt,
+.sc-tabs button {
+  font-family: var(--font-ui);
 }

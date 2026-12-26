@@ -4925,3 +4925,43 @@ label.cell:active {
   list-style: disc;
   color: var(--text-hi);
 }
+
+/* Names in a list, chips and times are read at a glance, so they take the same
+   face as the controls; what sits small beside them stays in the text face. */
+.tick-row, .chip, .bar-btn, .compact-bar-title, .bw-t2.bw-t2, .bw-row-t, .week-item, .week-item > *, .week-day > b, .lev-time, .lrow-title, .lempty, .brief-more {
+  font-family: var(--font-ui);
+}
+:is(.tick-row, .bw-t2, .lev-time) small,
+:is(.tab-label, .tab-badge, .kicker, .ws-h, .ws-w, .tick-row-meta, .fold-card-title) {
+  font-family: var(--font-sans);
+}
+
+/* ---- Settings > Fonts: a sample set in the face it stands for ---- */
+.font-sample {
+  display: grid;
+  gap: 0.125rem;
+  color: var(--text-hi);
+  font-family: 'National Park', sans-serif;
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.font-sample small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-mid);
+}
+.font-sample[data-face='heavy'] { font-family: 'Knott Lettering Heavy'; font-size: 1.75rem; }
+.font-sample[data-face='light'] { font-family: 'Knott Lettering'; font-size: 1.75rem; }
+.font-sample[data-face|='knott'] { font-family: 'Knott Text'; }
+.font-sample[data-face='knott'] small { font-family: 'National Park'; }
+.font-sample[data-face='solway'] { font-family: 'Solway'; }
+.font-sample[data-face='aleo'] { font-family: 'Aleo'; }
+.font-sample[data-face='kodchasan'] { font-family: 'Kodchasan'; }
+/* Two across on a phone: twice the samples in view to compare. */
+@media (max-width: 40rem) {
+  .pick-grid:has(.font-sample) {
+    grid-template-columns: 1fr 1fr;
+  }
+}

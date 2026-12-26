@@ -20,13 +20,14 @@
 /* ============================================================================
    Fonts — self-hosted latin subsets. No runtime request to Google.
 
-   National Park for everything that is read: headings, body and controls. It
+   National Park for running text and the smallest sizes. It
    is drawn from the routed signs of the US parks, one even stroke with round
    ends, which is also how the KNOTT wordmark is made. One variable file, OFL.
 
    Knott Lettering for page titles, the weekday and big numbers. It is the
-   wordmark's own hand, drawn in design/knot/lettering.mjs, in one weight, so
-   the range below stops a browser thickening it.
+   wordmark's own hand, drawn in design/knot/lettering.mjs, and Knott Text is
+   the same hand with a lowercase, for headings, buttons and names. Each weight
+   is its own file, and the ranges below stop a browser thickening one.
 
    Public Sans stays for the three schemes that were set with it.
    ========================================================================= */
@@ -49,6 +50,78 @@
   font-weight: 100 900;
   font-display: swap;
   src: url('/fonts/KnottLettering.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Knott Lettering Heavy';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/KnottLetteringHeavy.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Knott Text';
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  src: url('/fonts/KnottText.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Knott Text';
+  font-style: normal;
+  font-weight: 501 900;
+  font-display: swap;
+  src: url('/fonts/KnottTextBold.woff2') format('woff2');
+}
+/* The other choices in Settings > Fonts. Fetched only when one is chosen, or
+   shown in its sample there. */
+@font-face {
+  font-family: 'Solway';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Solway-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Solway';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Solway-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Solway';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Solway-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Aleo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/Aleo-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Kodchasan';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Kodchasan-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Kodchasan';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Kodchasan-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Kodchasan';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Kodchasan-600.woff2') format('woff2');
 }
 /* One variable file. It used to be declared three times under three names,
    so the same 26 KB could download three times. Range kept at 400-600 so
@@ -354,6 +427,11 @@
 
   /* Removes the 300ms delay browsers hold on every tap while they wait to see
      whether it was a double-tap-to-zoom. Capture has to feel instant. */
+  /* Before every class, so a control with a face of its own keeps it. */
+  button, label, summary, nav a, select {
+    font-family: var(--font-ui);
+  }
+
   button,
   a[href],
   input,
@@ -398,6 +476,7 @@
 
   button {
     font: inherit;
+    font-family: var(--font-ui);
     color: inherit;
     text-align: left;
   }
@@ -589,6 +668,7 @@
 }
 
 @utility type-label {
+  font-family: var(--font-ui);
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: -0.002em;
@@ -596,6 +676,7 @@
 }
 
 @utility type-caption {
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.075em;
@@ -604,6 +685,7 @@
 }
 
 @utility type-note {
+  font-family: var(--font-sans);
   font-size: 0.78125rem;
   font-weight: 400;
   line-height: 1.5;

@@ -41,8 +41,8 @@ import { Chip } from '../components/Chip';
 import { Field } from '../components/Field';
 import { loadDigestSettings, type DigestSettings as DigestSettingsRow } from '../lib/planner';
 import { deleteAccount, hasOwnApiKey, hasOwnGroqKey, setOwnApiKey, setOwnGroqKey } from '../lib/account';
-import { SKINS, applyTheme, readTheme, writeTheme, type ThemeChoice } from '../lib/theme';
-import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition } from '../lib/appearance';
+import { OWN_FACE, SKINS, applyTheme, readTheme, writeTheme, type ThemeChoice } from '../lib/theme';
+import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition, type TextFont, type TitleWeight } from '../lib/appearance';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/auth';
 import { exportCsv, exportJson } from '../lib/export';
@@ -165,6 +165,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
   const summary = {
     look: lookValue(prefs.look, SKINS.find((k) => k.id === prefs.skin)?.name ?? ''),
     glass: prefs.look !== 'glass' ? 'Glass only' : look.visionBackground === 'off' ? 'Off' : 'On',
+    fonts: TEXT_FONTS.find((o) => o.value === look.text)?.name ?? null,
     layouts: `${SLIP_OPTIONS.find((o) => o.value === look.slip)?.name} · ${CALENDAR_STYLES.find((c) => c.value === week)?.label}`,
     motion: { full: 'Full', calm: 'Calm', none: 'None' }[look.motion],
     notifications: notificationsValue(digest),
@@ -351,6 +352,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
     timezone: { title: 'Time zone', body: <TimeZone userId={userId} /> },
     theme: { title: 'Theme', lede: 'The material the app is made of, and the colours it is painted in. Any theme takes any scheme.', body: <ThemePage userId={userId} /> },
     glass: { title: 'Wallpaper and glass', lede: 'What sits behind the panels, and how much of it shows through.', body: <WallpaperAndGlass userId={userId} /> },
+    fonts: { title: 'Fonts', lede: 'The lettering of titles and big numbers, and the typeface for everything else.', body: <FontsPage /> },
     layouts: { title: 'Layouts', lede: 'How your work and your week are drawn. Every style shows the same things; only the reading changes.', body: <LayoutsPage week={week} onWeek={setWeek} /> },
     motion: { title: 'Motion and effects', lede: 'How much the app moves, and how much glass it draws.', body: <MotionPage /> },
     arrange: { title: 'Features', body: <ArrangeToday userId={userId} /> },
@@ -454,6 +456,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
       rows: [
         { id: 'theme', label: 'Theme', value: summary.look, find: 'colour color scheme palette light dark mode system dot matrix risograph split-flap plain' },
         { id: 'glass', label: 'Wallpaper and glass', value: summary.glass, find: 'wallpaper background photo blur see-through dim frost smoke dock sidebar lift' },
+        { id: 'fonts', label: 'Fonts', value: summary.fonts, find: 'typeface lettering text title weight bold solway aleo kodchasan national park' },
         { id: 'layouts', label: 'Layouts', value: summary.layouts, find: 'work slip ticket schedule week calendar style bubble hours ledger rail' },
         { id: 'motion', label: 'Motion and effects', value: summary.motion, find: 'animation transition slide quick translucency reduce' },
       ],
@@ -574,8 +577,8 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
   );
 }
 
-type PageId = 'help' | 'notifications' | 'timezone' | 'theme' | 'glass' | 'layouts' | 'motion' | 'arrange' | 'calendar' | 'keys' | 'abood' | 'channels' | 'texts' | 'gmail' | 'memory' | 'connected' | 'data';
-const PAGE_IDS: PageId[] = ['help', 'notifications', 'timezone', 'theme', 'glass', 'layouts', 'motion', 'arrange', 'calendar', 'keys', 'abood', 'channels', 'texts', 'gmail', 'memory', 'connected', 'data'];
+type PageId = 'help' | 'notifications' | 'timezone' | 'theme' | 'glass' | 'fonts' | 'layouts' | 'motion' | 'arrange' | 'calendar' | 'keys' | 'abood' | 'channels' | 'texts' | 'gmail' | 'memory' | 'connected' | 'data';
+const PAGE_IDS: PageId[] = ['help', 'notifications', 'timezone', 'theme', 'glass', 'fonts', 'layouts', 'motion', 'arrange', 'calendar', 'keys', 'abood', 'channels', 'texts', 'gmail', 'memory', 'connected', 'data'];
 
 // /settings/appearance was the one page all of these shared; old links land on Theme.
 const pageFrom = (p: string | undefined): PageId | null =>
@@ -993,6 +996,55 @@ function LayoutsPage({ week, onWeek }: { week: CalendarStyle; onWeek: (s: Calend
           List.
         </p>
       </OptionGroup>
+    </>
+  );
+}
+
+const TEXT_FONTS: readonly { value: TextFont; name: string; line: string }[] = [
+  { value: 'knott', name: 'Knott', line: 'The logo’s hand for headings, buttons and names. The smallest text stays plain' },
+  { value: 'knott-all', name: 'Knott everywhere', line: 'The same hand at every size' },
+  { value: 'park', name: 'National Park', line: 'Plain and even, after park signs' },
+  { value: 'solway', name: 'Solway', line: 'Wide and rounded, with feet' },
+  { value: 'aleo', name: 'Aleo', line: 'Bookish, and easy to read' },
+  { value: 'kodchasan', name: 'Kodchasan', line: 'Wide and open, with unusual capitals' },
+];
+
+/** Settings > Fonts. Each sample is set in the face it stands for. */
+function FontsPage() {
+  const look = useAppearance();
+  const prefs = usePreferences();
+  const own = prefs.look === 'dots' ? 'Dot matrix' : OWN_FACE.includes(prefs.skin) ? SKINS.find((k) => k.id === prefs.skin)?.name : null;
+  return (
+    <>
+      {own && <p className="mb-6 px-1 type-note text-text-mid">{own} has a typeface of its own, so these show once you pick another theme or scheme.</p>}
+      <OptionGroup title="Titles" bare>
+        <PictureCards<TitleWeight>
+          label="How thick titles are"
+          value={look.titles}
+          onChange={(v) => setAppearance({ titles: v })}
+          options={[
+            { value: 'heavy', name: 'Heavy', art: <span className="font-sample" data-face="heavy">Monday</span> },
+            { value: 'light', name: 'Light', art: <span className="font-sample" data-face="light">Monday</span> },
+          ]}
+        />
+      </OptionGroup>
+      <OptionGroup title="Text" bare>
+        <PictureCards
+          label="Typeface for text"
+          value={look.text}
+          onChange={(v) => setAppearance({ text: v })}
+          options={TEXT_FONTS.map((o) => ({
+            ...o,
+            art: (
+              <span className="font-sample" data-face={o.value}>
+                Lab report
+                <small>due Friday at 5:00</small>
+              </span>
+            ),
+          }))}
+        />
+      </OptionGroup>
+      <p className="-mt-4 px-1 type-note text-text-low">Saved on this device.</p>
     </>
   );
 }

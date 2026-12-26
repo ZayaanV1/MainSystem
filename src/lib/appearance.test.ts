@@ -23,6 +23,12 @@ describe('parseAppearance', () => {
     expect(parseAppearance('{"tabs":"fade","version":2}').tabs).toBe('quick');
   });
 
+  it('starts on the Knott text with heavy titles, and keeps another choice', () => {
+    expect(parseAppearance(null)).toMatchObject({ text: 'knott', titles: 'heavy' });
+    expect(parseAppearance('{"text":"aleo","titles":"light","version":2}')).toMatchObject({ text: 'aleo', titles: 'light' });
+    expect(parseAppearance('{"text":"comic","version":2}').text).toBe('knott');
+  });
+
   it('keeps no motion at all when chosen', () => {
     expect(parseAppearance('{"motion":"none","version":2}').motion).toBe('none');
   });
