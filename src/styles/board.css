@@ -146,6 +146,13 @@
   font-weight: 800;
   letter-spacing: 0;
 }
+/* Set large, a number is in the lettering; its unit stays in the text face. */
+.bw-peg-num, .bw-blocks .bw-num,
+:is(.bw-n-m, .bw-n-l, .bw-n-xl, .bw-n-xxl), :is(.bw-n-m, .bw-n-l, .bw-n-xl, .bw-n-xxl) .bw-num:where(:not([data-face='dot'])) {
+  font-family: var(--font-letter);
+  letter-spacing: var(--letter-track, -0.02em);
+}
+.bw-num small { font-family: var(--font-display); }
 .bw-n-m, .bw-n-m .bw-num { font-size: 1.5rem; }
 .bw-n-l, .bw-n-l .bw-num { font-size: 2rem; }
 .bw-n-xl, .bw-n-xl .bw-num { font-size: 2.75rem; }
@@ -503,7 +510,7 @@
   background: var(--ink-900);
   box-shadow: inset 0 1px 0 var(--glass-edge);
   color: var(--text-hi);
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-size: 2.25rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;

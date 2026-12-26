@@ -272,3 +272,16 @@ describe('labels look like labels', () => {
     expect(offenders, `use className="kicker" for a label at:\n${offenders.join('\n')}`).toEqual([]);
   });
 });
+
+describe('the Knott lettering', () => {
+  // Capitals only and no accents, so a title that shows what a person typed
+  // must step out of it.
+  it('is never used for a title a person typed', () => {
+    const typed = /<h1 className="page-title"[^>]*>\s*\{(?:work|course|state|item)\b/;
+    const routes = readdirSync('src/routes').filter((f) => f.endsWith('.tsx'));
+    expect(routes.filter((f) => typed.test(readFileSync(`src/routes/${f}`, 'utf8')))).toEqual([]);
+    for (const f of ['WorkPage', 'CoursePage']) {
+      expect(readFileSync(`src/routes/${f}.tsx`, 'utf8')).toContain('page-title page-title-words');
+    }
+  });
+});

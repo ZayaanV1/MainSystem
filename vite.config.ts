@@ -115,7 +115,7 @@ export default defineConfig({
         globIgnores: [
           '**/fonts/Moonhitch-*.woff2',
           '**/fonts/{Fraunces,IBMPlexMono,AtkinsonHyperlegible,Doto,Geist,GeistMono}-*.woff2',
-          '**/fonts/{BricolageGrotesque,Archivo,JetBrainsMono,ZenKakuGothicNew,Poppins}-*.woff2',
+          '**/fonts/{BricolageGrotesque,Archivo,JetBrainsMono,ZenKakuGothicNew,PublicSans,Solway,Aleo,Kodchasan}-*.woff2',
         ],
       },
 

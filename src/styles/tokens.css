@@ -2670,8 +2670,6 @@
    theme the app around it is showing (Dot matrix sets the body face too); the
    blocks below then give each miniature its own. */
 .theme-mini {
-  --font-display: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
   --r-tight: 8px;
   --r-card: 12px;
   --r-hero: 28px;
@@ -2679,6 +2677,65 @@
   --r-pill: 999px;
   --r-slip: 1.0625rem;
   font-family: var(--font-sans);
+}
+/* Page titles, the weekday and big numbers: the wordmark's own hand, a
+   capitals-only face drawn in design/knot/lettering.mjs. Only for words the app
+   writes. --letter-track is its spacing; a rule that uses the face falls back
+   to the tighter tracking its size wants wherever this is unset.
+
+   --font-ui is for what is read at a glance and pressed: buttons, menus, names
+   in a list. --font-sans is running text and the smallest sizes. Settings >
+   Fonts changes these through data-text and data-titles (appearance.ts); the
+   first block is the default. */
+:root, .theme-mini {
+  --font-display: 'Knott Text', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Knott Text', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-letter: 'Knott Lettering Heavy', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --letter-track: 0;
+}
+:root[data-titles='light'], :where(:root[data-titles='light']) .theme-mini {
+  --font-letter: 'Knott Lettering', 'National Park', ui-sans-serif, system-ui, sans-serif;
+}
+/* Moonhitch has its own spacing, so each rule's tighter tracking applies, and
+   runs to 0.66em a letter in a long month's name (.month-title). */
+:root[data-titles='moonhitch'], :where(:root[data-titles='moonhitch']) .theme-mini {
+  --font-letter: 'Moonhitch', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --letter-track: initial;
+  --letter-em: 0.67;
+}
+:root[data-text='knott-all'], :where(:root[data-text='knott-all']) .theme-mini {
+  --font-sans: 'Knott Text', 'National Park', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-text='park'], :where(:root[data-text='park']) .theme-mini {
+  --font-display: 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'National Park', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-text='solway'], :where(:root[data-text='solway']) .theme-mini {
+  --font-display: 'Solway', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Solway', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Solway', 'National Park', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-text='aleo'], :where(:root[data-text='aleo']) .theme-mini {
+  --font-display: 'Aleo', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Aleo', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Aleo', 'National Park', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-text='kodchasan'], :where(:root[data-text='kodchasan']) .theme-mini {
+  --font-display: 'Kodchasan', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Kodchasan', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Kodchasan', 'National Park', ui-sans-serif, system-ui, sans-serif;
+}
+/* A scheme or theme with a typeface of its own keeps it for these too. */
+:root:is([data-skin='letterpress'], [data-skin='instrument'], [data-skin='fjord'], [data-skin='contrast'], [data-skin='arc'], [data-skin='cupertino'], [data-skin='field'], [data-skin='kraft'], [data-look='dots']),
+.theme-mini:is(.skin-letterpress, .skin-instrument, .skin-fjord, .skin-contrast, .skin-arc, .skin-cupertino, .skin-field, .skin-kraft, .look-dots) {
+  --font-letter: var(--font-display);
+  --font-ui: var(--font-sans);
+  --letter-track: initial;
+  --letter-em: initial;
+}
+:root:is([data-skin='letterpress'], [data-skin='instrument'], [data-skin='fjord']), .skin-letterpress, .skin-instrument, .skin-fjord {
+  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
 }
 :root[data-skin='letterpress'], .skin-letterpress {
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
@@ -2728,8 +2785,6 @@
 }
 
 :root[data-skin='vision'], .skin-vision {
-  --font-display: 'Poppins', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --r-tight: 10px;
   --r-card: 18px;
   --r-hero: 24px;

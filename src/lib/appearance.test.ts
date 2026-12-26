@@ -23,12 +23,12 @@ describe('parseAppearance', () => {
     expect(parseAppearance('{"tabs":"fade","version":2}').tabs).toBe('quick');
   });
 
-  it('leaves titles in the scheme\'s own font until Moonhitch is chosen', () => {
-    expect(DEFAULT_APPEARANCE.titles).toBe('scheme');
-    // Everything saved before the choice existed has no field for it.
-    expect(parseAppearance('{"motion":"calm","version":2}').titles).toBe('scheme');
-    expect(parseAppearance('{"titles":"moonhitch","version":2}').titles).toBe('moonhitch');
-    expect(parseAppearance('{"titles":"comic","version":2}').titles).toBe('scheme');
+  it('starts on the Knott text with heavy titles, and keeps another choice', () => {
+    expect(parseAppearance(null)).toMatchObject({ text: 'knott', titles: 'heavy' });
+    expect(parseAppearance('{"text":"aleo","titles":"light","version":2}')).toMatchObject({ text: 'aleo', titles: 'light' });
+    expect(parseAppearance('{"text":"comic","version":2}').text).toBe('knott');
+    expect(parseAppearance('{"titles":"moonhitch","version":2}')).toMatchObject({ text: 'knott', titles: 'moonhitch' });
+    expect(parseAppearance('{"titles":"comic","version":2}').titles).toBe('heavy');
   });
 
   it('keeps no motion at all when chosen', () => {

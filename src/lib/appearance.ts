@@ -48,17 +48,25 @@ export type VisionDock = 'floating' | 'full';
  * choice under rule 13.
  */
 export type TabTransition = 'quick' | 'slide';
-/** What titles and big numbers are set in: the colour scheme's own face, or Moonhitch (moonhitch.css). */
-export type TitleFont = 'scheme' | 'moonhitch';
+
+/**
+ * The face for everything but titles. Knott is the wordmark's own hand for
+ * headings, buttons and names, with National Park for the smallest text;
+ * knott-all is that hand at every size. The rest are ready-made faces.
+ */
+export type TextFont = 'knott' | 'knott-all' | 'park' | 'solway' | 'aleo' | 'kodchasan';
+/** What titles and big numbers are set in: the Knott lettering, in one of two weights, or Moonhitch. */
+export type TitleFont = 'heavy' | 'light' | 'moonhitch';
 
 export interface Appearance {
+  text: TextFont;
+  titles: TitleFont;
   slip: SlipStyle;
   glass: GlassLevel;
   /** Glass that eases its blur in and out as surfaces appear. The most expensive option. */
   animatedBlur: boolean;
   motion: MotionLevel;
   tabs: TabTransition;
-  titles: TitleFont;
   /** Vision: how see-through its panels are, 0 (solid) to 100 (clearest). */
   visionClear: number;
   /** Vision: the frosting behind its panels, in px; 0 is none. */
@@ -76,12 +84,13 @@ export interface Appearance {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
+  text: 'knott',
+  titles: 'heavy',
   slip: 'list',
   glass: 'bars',
   animatedBlur: false,
   motion: 'full',
   tabs: 'quick',
-  titles: 'scheme',
   visionClear: 50,
   visionBlur: 26,
   visionDim: 50,
@@ -104,12 +113,13 @@ const steps = (to: number, by: number) => Array.from({ length: to / by + 1 }, (_
 const KEY = 'planner.appearance';
 
 const OPTIONS: { [K in keyof Appearance]: readonly Appearance[K][] } = {
+  text: ['knott', 'knott-all', 'park', 'solway', 'aleo', 'kodchasan'],
+  titles: ['heavy', 'light', 'moonhitch'],
   slip: ['list', 'ticket', 'glass'],
   glass: ['off', 'bars', 'surfaces'],
   animatedBlur: [true, false],
   motion: ['full', 'calm', 'none'],
   tabs: ['quick', 'slide'],
-  titles: ['scheme', 'moonhitch'],
   visionClear: steps(100, 5),
   visionBlur: steps(40, 2),
   visionDim: steps(100, 5),
@@ -162,10 +172,10 @@ function apply(a: Appearance) {
   const root = document.documentElement;
   root.dataset.glass = a.glass;
   root.dataset.motion = a.motion;
+  root.dataset.text = a.text;
+  root.dataset.titles = a.titles;
   if (a.animatedBlur) root.dataset.animatedBlur = 'true';
   else delete root.dataset.animatedBlur;
-  if (a.titles === 'moonhitch') root.dataset.titles = 'moonhitch';
-  else delete root.dataset.titles;
 
   root.style.setProperty('--riso-reg', `${a.risoReg}px`);
 

@@ -134,7 +134,7 @@ export function FocusBar({ onFinish }: FocusBarProps) {
         className="type-h2 tabular-nums text-text-hi"
       >
         {/* Tabular digits so the clock does not shuffle as it ticks, but each
-            colon in proportional form: Schibsted's tabular colon is a full
+            colon in proportional form: a tabular colon can be a full
             figure wide and would print "12 : 04". */}
         {elapsedLabel(session)
           .split(':')

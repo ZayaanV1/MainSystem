@@ -141,11 +141,11 @@
 }
 
 .day-head-date {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--letter-track, -0.035em);
   font-variant-numeric: tabular-nums;
   color: var(--text-hi);
 }
@@ -703,11 +703,11 @@
 }
 
 .ledger-head-num {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-size: clamp(2.75rem, 2.2rem + 2.4vw, 3.75rem);
   font-weight: 700;
   line-height: 0.82;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--letter-track, -0.05em);
   font-variant-numeric: tabular-nums;
   color: var(--text-hi);
 }
