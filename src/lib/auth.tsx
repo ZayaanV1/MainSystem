@@ -10,7 +10,7 @@ import {
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { clearCache } from './readcache';
-import { readAuthLink } from './authLink';
+import { expectAuthReturn, linkIdentity, linkWasExpected, readAuthLink, takeExpectedReturn } from './authLink';
 import { applyBadge } from './badge';
 
 /**
@@ -36,6 +36,14 @@ interface AuthState {
   recovering: boolean;
   /** An email link that could not be used (expired, or used already). */
   linkError: string | null;
+  /**
+   * A link that would sign in, held until the person says yes: it answers no
+   * sign-in started on this device, or it would replace the account already
+   * signed in. See authLink.ts for why.
+   */
+  pendingLink: PendingLink | null;
+  acceptLink(): Promise<void>;
+  declineLink(): void;
   signIn(email: string, password: string): Promise<{ error: string | null }>;
   /** Leaves for Google; the session comes back through the address, read at start. */
   signInWithGoogle(): Promise<{ error: string | null }>;
@@ -49,6 +57,18 @@ interface AuthState {
   signOut(): Promise<void>;
 }
 
+export interface PendingLink {
+  /** The account the link signs in to, as its token names it. */
+  email: string | null;
+  /** The account signed in now, when the link would replace it. */
+  current: string | null;
+}
+
+interface HeldLink {
+  tokens: { access_token: string; refresh_token: string };
+  type: string | null;
+}
+
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -56,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [recovering, setRecovering] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
+  const [held, setHeld] = useState<HeldLink | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -67,10 +89,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const link = readAuthLink(window.location.hash);
       if (link) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        const expected = takeExpectedReturn();
         if (link.tokens) {
-          const { error } = await supabase.auth.setSession(link.tokens);
-          if (error) setLinkError('That link has expired. Ask for a new one below.');
-          else if (link.type === 'recovery') setRecovering(true);
+          const { data: before } = await supabase.auth.getSession();
+          const current = before.session?.user ?? null;
+          const who = linkIdentity(link.tokens.access_token);
+          const sameAccount = current != null && who.id === current.id;
+          if (sameAccount || (current == null && linkWasExpected(link.type, expected))) {
+            const { error } = await supabase.auth.setSession(link.tokens);
+            if (error) setLinkError('That link has expired. Ask for a new one below.');
+            else if (link.type === 'recovery') setRecovering(true);
+          } else if (active) {
+            // Held, not taken: the person sees whose account it is first.
+            setHeld({ tokens: link.tokens, type: link.type });
+            setPendingLink({ email: who.email, current: current?.email ?? null });
+          }
         } else if (link.error) {
           setLinkError(/expired|invalid/i.test(link.error) ? 'That link has expired. Ask for a new one below.' : link.error);
         }
@@ -94,6 +127,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const acceptLink = useCallback(async () => {
+    if (!held) return;
+    const link = held;
+    setHeld(null);
+    setPendingLink(null);
+    // Switching accounts: the leaving account's cached day goes first, as on sign-out.
+    const { data: before } = await supabase.auth.getSession();
+    if (before.session) {
+      await clearCache();
+      await applyBadge(0);
+    }
+    const { error } = await supabase.auth.setSession(link.tokens);
+    if (error) setLinkError('That link has expired. Ask for a new one below.');
+    else if (link.type === 'recovery') setRecovering(true);
+  }, [held]);
+
+  const declineLink = useCallback(() => {
+    setHeld(null);
+    setPendingLink(null);
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     // Surfaced verbatim to the user, so the message says what happened rather
@@ -112,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const signInWithGoogle = useCallback(async () => {
     const desktop = '__KNOT_DESKTOP__' in window;
+    expectAuthReturn('oauth');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: desktop ? 'knot://auth' : `${window.location.origin}/` },
@@ -139,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // The confirmation link returns here, signed in. Without an explicit
     // address Supabase uses the project's Site URL, which still pointed at a
     // development port nobody runs, so every confirmation link went nowhere.
+    expectAuthReturn('signup');
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -166,6 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * so nobody can use this to find out who does.
    */
   const requestReset = useCallback(async (email: string) => {
+    expectAuthReturn('recovery');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/`,
     });
@@ -210,6 +267,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       recovering,
       linkError,
+      pendingLink,
+      acceptLink,
+      declineLink,
       signIn,
       signInWithGoogle,
       signUp,
@@ -218,7 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setNewPassword,
       dismissLinkError,
     }),
-    [session, loading, recovering, linkError, signIn, signInWithGoogle, signUp, signOut, requestReset, setNewPassword, dismissLinkError],
+    [session, loading, recovering, linkError, pendingLink, acceptLink, declineLink, signIn, signInWithGoogle, signUp, signOut, requestReset, setNewPassword, dismissLinkError],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
