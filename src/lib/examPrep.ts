@@ -1,6 +1,23 @@
-import { addDays, daysBetween, type DayKey } from './time';
-import { kindOf } from '../../supabase/functions/_shared/feedsync';
+import { supabase } from './supabase';
+import { activeTimezone } from './time';
 import type { PlannerEvent } from './planner';
+import {
+  busyFrom,
+  mockSlot,
+  MOCK_REASON,
+  plansPrep,
+  slotIsFree,
+  slotWindow,
+  type PrepExam,
+  type PrepSession,
+} from '../../supabase/functions/_shared/examPrep';
+
+/*
+ * The plan itself lives with the server's code (_shared/examPrep.ts), so the
+ * exam overlay and Abood or a connected app ("plan study for my COEN 212
+ * final") build the same sessions.
+ */
+export { examMinutes, isPrepFor, prepDue, prepSessions, sessionDay, weightScale } from '../../supabase/functions/_shared/examPrep';
 
 /**
  * Whether an event is an exam or presentation, for opening the exam overlay.
@@ -9,69 +26,47 @@ import type { PlannerEvent } from './planner';
  * calendar sync reads it: events mirrored before the sync classified titles,
  * or added by hand as "other", are still exams when they are called one.
  */
-export const isExamEvent = (e: Pick<PlannerEvent, 'kind' | 'title'>) =>
-  e.kind === 'exam' || e.kind === 'presentation' || (e.kind === 'other' && kindOf(e.title) === 'exam');
+export const isExamEvent = (e: Pick<PlannerEvent, 'kind' | 'title'>) => plansPrep(e);
+
+/** pinned: at the exam's time; busy: that time is taken; failed: could not check or write; none: nothing to pin. */
+export type MockPin = 'pinned' | 'busy' | 'failed' | 'none';
 
 /**
- * A prep plan for an exam: a few sessions, spaced out before it.
- *
- * Spaced rather than crammed: the sessions sit 10, 7, 4, 2 and 1 days before
- * the exam, and only the ones still ahead are offered, so an exam on Thursday
- * planned on Monday gets three. Each is a concrete first move with a size,
- * not "study", which is the original paralysis in one word.
- *
- * Arithmetic only, no model: it works offline and costs nothing. Nothing is
- * written from here; the plan is shown to be edited, kept or dropped (rule 6).
+ * Pin the practice exam at the real exam's time of day, when that slot is
+ * free on its day. Read online, like Autoplan: a pin against a calendar the
+ * app cannot see could land on a class. When the slot is taken, or the read
+ * fails, nothing is pinned and Autoplan places the session like any other.
  */
-
-export interface PrepSession {
-  day: DayKey;
-  title: string;
-  effort_minutes: number;
-}
-
-const STEPS: { before: number; title: string; minutes: number }[] = [
-  { before: 10, title: 'Gather every topic onto one summary sheet', minutes: 60 },
-  { before: 7, title: 'Work through the weakest topics', minutes: 75 },
-  { before: 4, title: 'Practice problems, mixed topics', minutes: 60 },
-  { before: 2, title: 'A practice exam, timed', minutes: 90 },
-  { before: 1, title: 'Light review of the summary sheet', minutes: 30 },
-];
-
-/** What a study session becomes when it is given topics to cover. */
-const WITH_TOPICS: Record<number, string> = {
-  10: 'Summary sheet for',
-  7: 'Work through',
-  4: 'Practice problems on',
-};
-
-/**
- * With topics, the study sessions (10, 7 and 4 days out) each take an even,
- * contiguous share of them, so the plan names what to open rather than
- * "the weakest topics". When none of those sessions is still ahead, the
- * light review names them all, since that is the only time left to see them.
- */
-export function prepSessions(examDay: DayKey, today: DayKey, topics: string[] = []): PrepSession[] {
-  const ahead = daysBetween(today, examDay);
-  if (ahead <= 0) return [];
-  const steps = STEPS.filter((s) => s.before <= ahead);
-  const named = topics.map((t) => t.trim()).filter(Boolean);
-  const study = steps.filter((s) => s.before in WITH_TOPICS);
-  const share = new Map<number, string[]>();
-  if (named.length && study.length) {
-    // Contiguous slices, the earlier sessions taking any remainder.
-    let at = 0;
-    study.forEach((s, i) => {
-      const n = Math.ceil((named.length - at) / (study.length - i));
-      share.set(s.before, named.slice(at, at + n));
-      at += n;
-    });
-  } else if (named.length) {
-    share.set(1, named);
-  }
-  return steps.map((s) => {
-    const mine = share.get(s.before);
-    const title = !mine?.length ? s.title : s.before === 1 ? `Light review: ${mine.join(', ')}` : `${WITH_TOPICS[s.before]} ${mine.join(', ')}`;
-    return { day: addDays(examDay, -s.before), title, effort_minutes: s.minutes };
+export async function pinMockExam(
+  userId: string,
+  exam: PrepExam,
+  session: PrepSession,
+  assignmentId: string,
+  now = new Date(),
+): Promise<MockPin> {
+  const slot = mockSlot(exam, session, activeTimezone());
+  if (!slot) return 'none';
+  const { from, to } = slotWindow(slot);
+  const [events, blocks] = await Promise.all([
+    supabase.from('events').select('starts_at, ends_at').eq('user_id', userId).eq('all_day', false).gte('starts_at', from).lt('starts_at', to).limit(200),
+    supabase.from('planned_blocks').select('starts_at, minutes, assignment_id').eq('user_id', userId).eq('state', 'planned').gte('starts_at', from).lt('starts_at', to).limit(200),
+  ]);
+  if (events.error || blocks.error) return 'failed';
+  const busy = busyFrom(
+    (events.data ?? []) as { starts_at: string; ends_at: string | null }[],
+    (blocks.data ?? []) as { starts_at: string; minutes: number; assignment_id: string }[],
+    assignmentId,
+  );
+  if (!slotIsFree(slot, busy, now)) return 'busy';
+  const { error } = await supabase.from('planned_blocks').insert({
+    user_id: userId,
+    assignment_id: assignmentId,
+    starts_at: slot.starts_at,
+    minutes: slot.minutes,
+    state: 'planned',
+    pinned: true,
+    reason: MOCK_REASON,
   });
+  // A unique slot (0066) or a session that has not synced yet: Autoplan places it instead.
+  return error ? 'failed' : 'pinned';
 }
