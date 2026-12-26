@@ -23,6 +23,14 @@ describe('parseAppearance', () => {
     expect(parseAppearance('{"tabs":"fade","version":2}').tabs).toBe('quick');
   });
 
+  it('leaves titles in the scheme\'s own font until Moonhitch is chosen', () => {
+    expect(DEFAULT_APPEARANCE.titles).toBe('scheme');
+    // Everything saved before the choice existed has no field for it.
+    expect(parseAppearance('{"motion":"calm","version":2}').titles).toBe('scheme');
+    expect(parseAppearance('{"titles":"moonhitch","version":2}').titles).toBe('moonhitch');
+    expect(parseAppearance('{"titles":"comic","version":2}').titles).toBe('scheme');
+  });
+
   it('keeps no motion at all when chosen', () => {
     expect(parseAppearance('{"motion":"none","version":2}').motion).toBe('none');
   });

@@ -113,6 +113,7 @@ export default defineConfig({
         // The themes' own faces are fetched, and then cached, only when their
         // theme is chosen; everyone else never downloads them.
         globIgnores: [
+          '**/fonts/Moonhitch-*.woff2',
           '**/fonts/{Fraunces,IBMPlexMono,AtkinsonHyperlegible,Doto,Geist,GeistMono}-*.woff2',
           '**/fonts/{BricolageGrotesque,Archivo,JetBrainsMono,ZenKakuGothicNew,Poppins}-*.woff2',
         ],

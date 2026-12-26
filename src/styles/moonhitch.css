@@ -1,0 +1,72 @@
+/* Moonhitch, the title font anyone can pick in Settings > Theme (lib/appearance.ts).
+
+   It takes the display face's place under any theme and any scheme: titles,
+   day names, countdowns and big numbers. Text to read keeps the scheme's own
+   face, and dot and flap numerals stay, being the theme's material.
+
+   Each letter is one strand that ducks under itself, with a gap where it
+   crosses. One file holds every weight and the size of those gaps (KNOT).
+   Declared, never preloaded: it downloads once something is set in it.
+   Creative direction by Zayaan Vastani. OFL, public/fonts/Moonhitch-OFL.txt. */
+@font-face {
+  font-family: 'Moonhitch';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  /* Drawn wide: at 94% a title takes the room Poppins does, which every screen already fits. */
+  size-adjust: 94%;
+  src: url('/fonts/Moonhitch-var.woff2') format('woff2');
+}
+
+/* html:root outranks a scheme's own block wherever the two land in the bundle. */
+html:root[data-titles='moonhitch'] {
+  --font-display: 'Moonhitch', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The theme cards in Settings keep drawing each scheme's own face, so every
+   rule below leaves .theme-mini alone. */
+
+/* 15 to 19px: the gaps would read as broken letters, so they close. */
+:root[data-titles='moonhitch']
+  :is(
+    .type-h2, .ticket-title, .slip-title, .work-group-title, .section-count, .month-year, .fold-name, .bw-mname,
+    .bw-dn, .term-cell, .ev-time b, .rb-what b, .signin-stub b, .arrange-label b, .day-num, .lday-head,
+    .theme-card-name, .plan-h2, .set-avatar, .pick-name, .xs-t, .xs-count span
+  ):not(.theme-mini *) {
+  font-variation-settings: 'KNOT' 0;
+}
+
+/* 14px and under is text to read: dates in a column, times in a calendar block. */
+:root[data-titles='moonhitch']
+  :is(.blk-num, .class-prefix, .course-when, .firstrun-steps .n, .signin-tk-body, .term-week, .ws-n):not(.theme-mini *) {
+  --font-display: var(--font-sans);
+}
+
+/* Dot matrix sets its page titles in dots; a title font someone chose wins there too. */
+html:root[data-titles='moonhitch'][data-look='dots']
+  :is(.type-masthead, .page-title, .month-title, .signin-word, .firstrun-h1):not(.theme-mini *) {
+  font-family: var(--font-display);
+}
+
+/* The month is sized to the room beside its year (material.css, .month-title),
+   and Moonhitch runs up to 0.66em a letter, May aside: November needs the most. */
+html:root[data-titles='moonhitch'] .month-title:not(.theme-mini *) {
+  font-size: min(clamp(1.75rem, 1.3rem + 2.4vw, 3rem), calc((100cqi - 12.25rem) / (var(--len, 9) * 0.67)));
+}
+@container (max-width: 18rem) {
+  html:root[data-titles='moonhitch'] .month-title:not(.theme-mini *) {
+    font-size: max(1.125rem, min(1.5rem, calc((100cqi - 10rem) / (var(--len, 9) * 0.67))));
+  }
+}
+
+/* Settings > Theme > Title font: a sample in each. */
+.title-sample {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-hi);
+}
+.title-sample[data-font='moonhitch'] {
+  font-family: 'Moonhitch', var(--font-display);
+}

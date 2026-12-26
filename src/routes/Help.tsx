@@ -184,7 +184,7 @@ function sections(aboodOn: boolean): Section[] {
       steps: [
         {
           title: 'Theme, colour scheme and wallpaper',
-          body: 'Settings > Appearance has three separate choices. The theme is the material: Glass, Dot matrix or Plain. The colour scheme is one of seventeen palettes, each light and dark, and any theme takes any scheme. The wallpaper sits behind the glass and can be your own photo.',
+          body: 'Settings > Appearance has three separate choices. The theme is the material: Glass, Dot matrix or Plain. The colour scheme is one of seventeen palettes, each light and dark, and any theme takes any scheme. The Theme page also has a second title font, Moonhitch. The wallpaper sits behind the glass and can be your own photo.',
         },
         {
           title: 'Today and modules',

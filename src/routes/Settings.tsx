@@ -42,7 +42,7 @@ import { Field } from '../components/Field';
 import { loadDigestSettings, type DigestSettings as DigestSettingsRow } from '../lib/planner';
 import { deleteAccount, hasOwnApiKey, hasOwnGroqKey, setOwnApiKey, setOwnGroqKey } from '../lib/account';
 import { SKINS, applyTheme, readTheme, writeTheme, type ThemeChoice } from '../lib/theme';
-import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition } from '../lib/appearance';
+import { setAppearance, useAppearance, type GlassLevel, type MotionLevel, type SlipStyle, type TabTransition, type TitleFont } from '../lib/appearance';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/auth';
 import { exportCsv, exportJson } from '../lib/export';
@@ -452,7 +452,7 @@ export function Settings({ onChanged = () => {} }: { onChanged?: () => void } = 
     {
       title: 'Appearance',
       rows: [
-        { id: 'theme', label: 'Theme', value: summary.look, find: 'colour color scheme palette light dark mode system dot matrix risograph split-flap plain' },
+        { id: 'theme', label: 'Theme', value: summary.look, find: 'font typeface title moonhitch colour color scheme palette light dark mode system dot matrix risograph split-flap plain' },
         { id: 'glass', label: 'Wallpaper and glass', value: summary.glass, find: 'wallpaper background photo blur see-through dim frost smoke dock sidebar lift' },
         { id: 'layouts', label: 'Layouts', value: summary.layouts, find: 'work slip ticket schedule week calendar style bubble hours ledger rail' },
         { id: 'motion', label: 'Motion and effects', value: summary.motion, find: 'animation transition slide quick translucency reduce' },
@@ -875,11 +875,12 @@ function ApiKey({ userId }: { userId: string }) {
 }
 
 /**
- * Settings > Theme: light or dark, the material, the colour scheme.
+ * Settings > Theme: light or dark, the material, the colour scheme, the title font.
  *
  * The mode heads the page: it is the one control most visits are for.
  */
 function ThemePage({ userId }: { userId: string }) {
+  const look = useAppearance();
   const [choice, setChoice] = useState<ThemeChoice>(() => readTheme());
   const seg = useRef<HTMLDivElement>(null);
 
@@ -914,9 +915,25 @@ function ThemePage({ userId }: { userId: string }) {
         </OptionRow>
       </div>
       <ThemePicker userId={userId} />
+      <div className="mt-8">
+        <OptionGroup title="Title font" bare>
+          <PictureCards
+            label="Title font"
+            value={look.titles}
+            onChange={(v) => setAppearance({ titles: v })}
+            options={TITLE_FONTS.map((f) => ({ ...f, art: <span className="title-sample" data-font={f.value}>Wed 14</span> }))}
+          />
+          <p className="mt-3 px-1 type-note text-text-low">For titles, day names and big numbers. Saved on this device.</p>
+        </OptionGroup>
+      </div>
     </>
   );
 }
+
+const TITLE_FONTS: { value: TitleFont; name: string; line: string }[] = [
+  { value: 'scheme', name: 'Colour scheme', line: 'The font your colour scheme comes with' },
+  { value: 'moonhitch', name: 'Moonhitch', line: 'Wide letters, each a strand that ducks under itself' },
+];
 
 const SLIP_OPTIONS: { value: SlipStyle; name: string; line: string }[] = [
   { value: 'list', name: 'List', line: 'Rows in one surface. The circle on the left finishes it' },

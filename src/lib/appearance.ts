@@ -48,6 +48,8 @@ export type VisionDock = 'floating' | 'full';
  * choice under rule 13.
  */
 export type TabTransition = 'quick' | 'slide';
+/** What titles and big numbers are set in: the colour scheme's own face, or Moonhitch (moonhitch.css). */
+export type TitleFont = 'scheme' | 'moonhitch';
 
 export interface Appearance {
   slip: SlipStyle;
@@ -56,6 +58,7 @@ export interface Appearance {
   animatedBlur: boolean;
   motion: MotionLevel;
   tabs: TabTransition;
+  titles: TitleFont;
   /** Vision: how see-through its panels are, 0 (solid) to 100 (clearest). */
   visionClear: number;
   /** Vision: the frosting behind its panels, in px; 0 is none. */
@@ -78,6 +81,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   animatedBlur: false,
   motion: 'full',
   tabs: 'quick',
+  titles: 'scheme',
   visionClear: 50,
   visionBlur: 26,
   visionDim: 50,
@@ -105,6 +109,7 @@ const OPTIONS: { [K in keyof Appearance]: readonly Appearance[K][] } = {
   animatedBlur: [true, false],
   motion: ['full', 'calm', 'none'],
   tabs: ['quick', 'slide'],
+  titles: ['scheme', 'moonhitch'],
   visionClear: steps(100, 5),
   visionBlur: steps(40, 2),
   visionDim: steps(100, 5),
@@ -159,6 +164,8 @@ function apply(a: Appearance) {
   root.dataset.motion = a.motion;
   if (a.animatedBlur) root.dataset.animatedBlur = 'true';
   else delete root.dataset.animatedBlur;
+  if (a.titles === 'moonhitch') root.dataset.titles = 'moonhitch';
+  else delete root.dataset.titles;
 
   root.style.setProperty('--riso-reg', `${a.risoReg}px`);
 
