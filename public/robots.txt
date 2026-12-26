@@ -14,3 +14,21 @@ Allow: /theme-init.js
 Allow: /favicon.svg
 Allow: /og.png
 Disallow: /
+
+# Not for training AI models. These collect for training only: search engines,
+# AI search and answers (Googlebot, OAI-SearchBot, Claude-SearchBot,
+# PerplexityBot) and link previews keep the rules above, so people still find
+# Knott. A request, not a lock: a crawler that ignores robots.txt ignores this.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: CCBot
+User-agent: Bytespider
+Disallow: /
+
+# One signal for every AI trainer (IETF draft, October 2026). Google says it will
+# read it from early 2027; a crawler that does not know the name skips it.
+User-agent: __usage_ai-training
+Disallow: /
