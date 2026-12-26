@@ -49,7 +49,18 @@ export type VisionDock = 'floating' | 'full';
  */
 export type TabTransition = 'quick' | 'slide';
 
+/**
+ * The face for everything but titles. Knott is the wordmark's own hand for
+ * headings, buttons and names, with National Park for the smallest text;
+ * knott-all is that hand at every size. The rest are ready-made faces.
+ */
+export type TextFont = 'knott' | 'knott-all' | 'park' | 'solway' | 'aleo' | 'kodchasan';
+/** How thick the lettering of titles and big numbers is drawn. */
+export type TitleWeight = 'heavy' | 'light';
+
 export interface Appearance {
+  text: TextFont;
+  titles: TitleWeight;
   slip: SlipStyle;
   glass: GlassLevel;
   /** Glass that eases its blur in and out as surfaces appear. The most expensive option. */
@@ -73,6 +84,8 @@ export interface Appearance {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
+  text: 'knott',
+  titles: 'heavy',
   slip: 'list',
   glass: 'bars',
   animatedBlur: false,
@@ -100,6 +113,8 @@ const steps = (to: number, by: number) => Array.from({ length: to / by + 1 }, (_
 const KEY = 'planner.appearance';
 
 const OPTIONS: { [K in keyof Appearance]: readonly Appearance[K][] } = {
+  text: ['knott', 'knott-all', 'park', 'solway', 'aleo', 'kodchasan'],
+  titles: ['heavy', 'light'],
   slip: ['list', 'ticket', 'glass'],
   glass: ['off', 'bars', 'surfaces'],
   animatedBlur: [true, false],
@@ -157,6 +172,8 @@ function apply(a: Appearance) {
   const root = document.documentElement;
   root.dataset.glass = a.glass;
   root.dataset.motion = a.motion;
+  root.dataset.text = a.text;
+  root.dataset.titles = a.titles;
   if (a.animatedBlur) root.dataset.animatedBlur = 'true';
   else delete root.dataset.animatedBlur;
 

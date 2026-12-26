@@ -74,11 +74,11 @@
 
   /* The count, as a display numeral: the number of rows about to appear. */
   .class-count {
-    font-family: var(--font-display);
+    font-family: var(--font-letter);
     font-weight: 800;
     font-size: 2.25rem;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--letter-track, -0.02em);
     font-variant-numeric: tabular-nums;
     color: var(--text-hi);
   }

@@ -85,7 +85,7 @@ export function CoursePage({
 
       <header className="course-head mat" data-block={cv ? true : undefined} style={tint}>
         <span aria-hidden className="chip-dot" />
-        <h1 className="page-title">{course.code ?? course.name}</h1>
+        <h1 className="page-title page-title-words">{course.code ?? course.name}</h1>
         {course.code && course.name !== course.code && <p className="type-body text-text-mid">{course.name}</p>}
       </header>
 

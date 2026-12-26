@@ -150,7 +150,7 @@ function Ready({
         style={cv ? ({ '--b': `var(${cv}-rgb)` } as React.CSSProperties) : undefined}
       >
         <span className="kicker">{course ? (course.code ?? course.name) : 'No course'}</span>
-        <h1 className="page-title">{work.title}</h1>
+        <h1 className="page-title page-title-words">{work.title}</h1>
         <p className="type-label" style={{ color: `var(${urgency.colourVar})` }}>
           {urgency.label}
           {when ? ` · ${when}` : ''}

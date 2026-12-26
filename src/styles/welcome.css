@@ -1,5 +1,5 @@
 /* ---- the welcome page: the bar, the hero and the sign-in glass --------------
-   Loaded with the SignIn chunk only. Geist throughout. The sections below the
+   Loaded with the SignIn chunk only. National Park throughout. The sections below the
    hero are in showcase.css. Translucency is built from a token colour at an
    opacity on a layer, never color-mix, which Lightning CSS flattens to an
    opaque fallback. */
@@ -11,7 +11,7 @@
   overflow-x: clip;
   background: var(--ink-900);
   color: var(--text-hi);
-  font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'National Park', ui-sans-serif, system-ui, sans-serif;
 }
 
 .welcome h2,
@@ -84,6 +84,7 @@
   display: inline-flex;
   padding: 0;
   font: inherit;
+  font-family: var(--font-ui);
   line-height: inherit;
   align-items: center;
   gap: 0.5rem;
@@ -253,6 +254,7 @@
 }
 
 .wl-glass h2 {
+  font-family: var(--font-display);
   font-weight: 300;
   font-size: 2.375rem;
   line-height: 1;

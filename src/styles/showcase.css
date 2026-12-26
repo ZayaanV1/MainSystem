@@ -1,12 +1,12 @@
 /* ---- the public pages: sections below the welcome hero, and /notch ----------
-   One family: Geist for everything, set at a few weights. No mono labels, no
+   National Park for everything, set at a few weights, with the one-word page
+   title in the wordmark's lettering. No mono labels, no
    italic accent words, no numbered steps. Headings are sentences. The product
    renders are drawn at their real size so they stay sharp at any density. */
 
 .sc {
   --sc-w: 76rem;
-  font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: 'ss01', 'cv11';
+  font-family: 'National Park', ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -26,6 +26,7 @@
 }
 
 .sc-h2 {
+  font-family: var(--font-display);
   max-width: 22ch;
   font-weight: 500;
   font-size: clamp(2rem, 3.6vw, 3.25rem);
@@ -391,7 +392,7 @@ a.sc-btn:hover {
 .fp-src small {
   display: block;
   margin-bottom: 0.75rem;
-  font-family: 'Geist', sans-serif;
+  font-family: 'National Park', sans-serif;
   font-size: 0.6875rem;
   color: var(--paper-dim);
 }
@@ -1068,7 +1069,7 @@ a.sc-btn:hover {
 
 .win-doc b {
   display: block;
-  font-family: 'Geist', sans-serif;
+  font-family: 'National Park', sans-serif;
   font-size: 2.2cqi;
   letter-spacing: -0.02em;
 }
@@ -1076,7 +1077,7 @@ a.sc-btn:hover {
 .win-doc small {
   display: block;
   margin: 0.4cqi 0 2cqi;
-  font-family: 'Geist', sans-serif;
+  font-family: 'National Park', sans-serif;
   font-size: 0.95cqi;
   color: var(--paper-dim);
 }
@@ -1151,10 +1152,11 @@ a.sc-btn:hover {
 }
 
 .nh-title {
+  font-family: var(--font-letter);
   font-size: clamp(4rem, 9vw, 8rem);
   font-weight: 600;
   line-height: 0.9;
-  letter-spacing: -0.06em;
+  letter-spacing: var(--letter-track, -0.06em);
 }
 
 .nst {
@@ -1410,4 +1412,15 @@ a.sc-btn:hover {
   .cs {
     justify-self: start;
   }
+}
+
+/* Names to press take the control face, whether they are links or buttons; the
+   line under each stays in the text face. */
+.sc-dl-row > * {
+  font-family: var(--font-sans);
+}
+.sc-dl-row b,
+.sc-qa dt,
+.sc-tabs button {
+  font-family: var(--font-ui);
 }
