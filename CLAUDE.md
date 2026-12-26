@@ -2462,6 +2462,21 @@ stays on PR #2. No migrations.
   become work filed under them, all from one list to untick. Each calendar is
   then synced once so its classes pick up the new courses.
 
+### Knott lettering and National Park — 26 Dec 2026
+
+Page titles, the weekday and big numbers are set in the wordmark's own hand;
+everything else is National Park. `node design/knot/lettering.mjs` draws the
+lettering and writes `public/fonts/KnottLettering.woff2`.
+
+- **Only for words the app writes.** It has capitals only and no accents. A
+  title that shows typed text, or is a whole sentence, adds `page-title-words`.
+  `tests/markup.test.ts` guards the two pages that show a typed name.
+- **Use `--font-letter` with `letter-spacing: var(--letter-track, <tight>)`.**
+  Schemes and themes with a typeface of their own point `--font-letter` back at
+  `--font-display` in `tokens.css`, and unset the track.
+- `public/demo.json` holds captured screens with their own copy of the CSS, so
+  a type change has to be made there too.
+
 ## Phase 0 — done, verified 17 Aug 2026
 
 The gate is met. A scheduled server job delivered a real notification to the phone. Verified in production, not inferred:

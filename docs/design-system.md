@@ -6,7 +6,8 @@
 > skeleton shimmer" gave way to a named motion system at the display's native
 > refresh rate; "dark is primary, light is derived" gave way to light and dark
 > designed as a pair for every theme; Space Grotesk was replaced by Schibsted
-> Grotesk; the macro rings and the Ring primitive were removed with the diet
+> Grotesk, and in Dec 2026 both it and Public Sans by National Park, with the
+> Knott lettering for titles and big numbers; the macro rings and the Ring primitive were removed with the diet
 > tracker. The rest is kept below as the original reasoning.
 
 Build this **before** Phase 1. Every later phase imports from it and introduces nothing new.

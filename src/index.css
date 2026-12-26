@@ -20,33 +20,35 @@
 /* ============================================================================
    Fonts — self-hosted latin subsets. No runtime request to Google.
 
-   Schibsted Grotesk for headings and every numeral. A warm editorial
-   grotesque drawn for news: more contrast between thick and thin than a
-   geometric face, a real two-storey a and g, and it belongs to the same world
-   as burnt orange, cream and bound books. It replaced Space Grotesk, which is
-   capable and is also one of a handful of faces that read as a default rather
-   than a decision.
+   National Park for everything that is read: headings, body and controls. It
+   is drawn from the routed signs of the US parks, one even stroke with round
+   ends, which is also how the KNOTT wordmark is made. One variable file, OFL.
 
-   It ships as ONE variable file covering 400-700, so the swap removed two
-   font requests rather than adding any.
+   Knott Lettering for page titles, the weekday and big numbers. It is the
+   wordmark's own hand, drawn in design/knot/lettering.mjs, in one weight, so
+   the range below stops a browser thickening it.
 
-   Public Sans for body and UI. Kept deliberately: at 16px in a dense planner
-   the body face wants a large x-height and no personality of its own, which
-   is exactly what it was drawn for. There is no third family.
+   Public Sans stays for the three schemes that were set with it.
    ========================================================================= */
 
 @font-face {
-  font-family: 'Schibsted Grotesk';
+  font-family: 'National Park';
   font-style: normal;
-  /* The whole range from one file. */
-  font-weight: 400 700;
+  font-weight: 200 800;
   font-display: swap;
   /* `format('woff2')`, not 'woff2-variations'. The -variations form is
      deprecated syntax that some engines do not recognise, and an unrecognised
      format string makes the whole @font-face rule inert — the face simply
      never loads and the fallback renders with no error anywhere. The weight
      RANGE above is what declares this variable, not the format string. */
-  src: url('/fonts/SchibstedGrotesk-var.woff2') format('woff2');
+  src: url('/fonts/NationalPark-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Knott Lettering';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/KnottLettering.woff2') format('woff2');
 }
 /* One variable file. It used to be declared three times under three names,
    so the same 26 KB could download three times. Range kept at 400-600 so
@@ -139,36 +141,6 @@
    gothic Muji's signage is closest to. Cupertino needs no file: it asks for
    the system face, which is San Francisco on Apple devices. Latin subsets
    from Google Fonts, all OFL. */
-/* Poppins for Vision, after the glass dashboards it is drawn from. Static
-   weights: Google ships no variable file of it. */
-@font-face {
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/Poppins-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/Poppins-500.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/Poppins-600.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/Poppins-700.woff2') format('woff2');
-}
 @font-face {
   font-family: 'Bricolage Grotesque';
   font-style: normal;
@@ -267,8 +239,8 @@
   --color-accent-2-lit: var(--accent-2-lit);
   --color-on-accent-2: var(--on-accent-2);
 
-  --font-display: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'National Park', ui-sans-serif, system-ui, sans-serif;
 
   /* 4px scale. Tailwind's default spacing ramp is replaced, not extended, so
      `p-5` and `gap-7` simply do not exist and cannot drift into the app. */
@@ -301,7 +273,7 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;
-    /* Proportional figures by default. Schibsted's tabular feature swaps the
+    /* Proportional figures by default. A tabular feature can swap the
        colon, comma, full stop and % for figure-width forms as well as the
        digits, so a body-wide tabular-nums printed "Study group : COEN 231" in
        every heading. Tabular figures belong only to digits that line up or
@@ -554,12 +526,12 @@
  * ascenders at this size leave more air than the design wants.
  */
 @utility type-masthead {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   /* 40 px on a phone, on one line with the date beside it: the weekday over
      the date on two lines was 100 px of the first screen. */
   font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--letter-track, -0.04em);
   line-height: 0.96;
   text-wrap: balance;
 }

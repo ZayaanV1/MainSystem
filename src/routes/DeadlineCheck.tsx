@@ -190,7 +190,7 @@ export function DeadlineCheck({
     <>
       <header className="plan-head">
         <div>
-          <h1 className="page-title">{syllabus ? 'Check what the syllabus says' : 'Check your list'}</h1>
+          <h1 className="page-title page-title-words">{syllabus ? 'Check what the syllabus says' : 'Check your list'}</h1>
           <p className="type-body text-text-mid">Nothing is added yet. Change any name, date or type here.</p>
         </div>
         {syllabus && courses.length > 0 && (

@@ -111,7 +111,7 @@ export function RepeatingWork({ onBack, userId, courses, onCreated }: RepeatingW
     <>
       <header className="plan-head">
         <div>
-          <h1 className="page-title">Add repeating work</h1>
+          <h1 className="page-title page-title-words">Add repeating work</h1>
           <p className="type-body text-text-mid">Set the pattern once. Each one gets its own date.</p>
         </div>
       </header>

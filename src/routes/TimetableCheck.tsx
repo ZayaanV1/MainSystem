@@ -122,7 +122,7 @@ export function TimetableCheck({
     <>
       <header className="plan-head">
         <div>
-          <h1 className="page-title">Check your timetable</h1>
+          <h1 className="page-title page-title-words">Check your timetable</h1>
           <p className="type-body text-text-mid">Nothing is added yet. Untick a class you dropped.</p>
         </div>
       </header>

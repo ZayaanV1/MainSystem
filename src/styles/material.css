@@ -419,13 +419,20 @@ textarea.well {
 /* A screen's title. Display weight with the tracking a headline wants —
    the old h1 was set like a heading inside a page, not the top of one. */
 .page-title {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-size: clamp(1.875rem, 1.45rem + 1.7vw, 2.625rem);
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--letter-track, -0.035em);
   line-height: 1.02;
   color: var(--text-hi);
   text-wrap: balance;
+}
+
+/* A title that is a person's own words, or a whole sentence, stays in the text
+   face: the lettering has capitals only, and no accents. */
+.page-title-words {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
 }
 
 /* A section head in the ledger's manner: the title, a count set in display
@@ -467,10 +474,10 @@ textarea.well {
 
 /* Big numerals, anywhere a number is the point. */
 .numeral {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--letter-track, -0.04em);
   line-height: 0.9;
 }
 
@@ -1129,20 +1136,20 @@ textarea.well {
    on a phone as large as the header's leftover width allows. The header is a
    size container; 12rem is the year, the capsule and the gaps, and the name's
    length (--len, set beside it) times 0.6em is its width with room to spare:
-   measured, Schibsted 700 runs 0.44-0.66em a letter, September 5.09em in all.
+   measured, Schibsted 700 ran 0.44-0.66em a letter, and the lettering is narrower.
    October fits at 28 px on a 375 px phone; September steps down to 22. */
 .month-head {
   container-type: inline-size;
 }
 
 .month-title {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-size: min(
     clamp(1.75rem, 1.3rem + 2.4vw, 3rem),
     calc((100cqi - 12rem) / (var(--len, 9) * 0.6))
   );
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--letter-track, -0.04em);
   line-height: 1;
 }
 
@@ -1298,13 +1305,13 @@ button.chip:active {
 }
 
 .slip-count {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   /* Proportional: this prints clock times, and tabular figures would widen
      the colon ("3 :00"). The column's width does the aligning. */
   font-variant-numeric: normal;
   font-size: 1.875rem;
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--letter-track, -0.045em);
   line-height: 0.95;
 }
 
@@ -1328,10 +1335,10 @@ button.chip:active {
 }
 
 .rb-time b {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   font-size: 1.75rem;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--letter-track, -0.04em);
   line-height: 1;
   color: var(--text-hi);
 }
@@ -2868,13 +2875,13 @@ label.arrange-row {
 }
 
 .stub-n {
-  font-family: var(--font-display);
+  font-family: var(--font-letter);
   /* Proportional: this prints clock times, and tabular figures would widen
      the colon ("3 :00"). The column's width does the aligning. */
   font-variant-numeric: normal;
   font-size: 1.625rem;
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--letter-track, -0.045em);
   line-height: 0.95;
   transition: opacity var(--dur-sheet) var(--ease-out);
 }

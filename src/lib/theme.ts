@@ -153,7 +153,7 @@ export const SKINS: { id: Skin; name: string; line: string; reference: string }[
   { id: 'brass', name: 'Brass', line: 'Ash grey and antique brass on ivory', reference: 'Obsidian Ash, Antique Brass, Ivory Vapor' },
   { id: 'bronze', name: 'Bronze', line: 'Roasted bronze, cornsilk and glacial blue', reference: 'Sun-Roasted Bronze, Glacial Ether, Silk Cornsilk' },
   { id: 'velvet', name: 'Velvet', line: 'Ink black and almond, with velvet labels', reference: 'Obsidian Ink, Velvet Curfew, Almond Hearth' },
-  { id: 'vision', name: 'Dusk', line: 'Warm graphite, blue and emerald, in Poppins', reference: 'After visionOS' },
+  { id: 'vision', name: 'Dusk', line: 'Warm graphite, blue and emerald', reference: 'After visionOS' },
 ];
 
 /** The scheme an account has before it chooses one. */

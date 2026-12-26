@@ -2670,8 +2670,8 @@
    theme the app around it is showing (Dot matrix sets the body face too); the
    blocks below then give each miniature its own. */
 .theme-mini {
-  --font-display: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'National Park', ui-sans-serif, system-ui, sans-serif;
   --r-tight: 8px;
   --r-card: 12px;
   --r-hero: 28px;
@@ -2679,6 +2679,23 @@
   --r-pill: 999px;
   --r-slip: 1.0625rem;
   font-family: var(--font-sans);
+}
+/* Page titles, the weekday and big numbers: the wordmark's own hand, a
+   capitals-only face drawn in design/knot/lettering.mjs. Only for words the app
+   writes. --letter-track is its spacing; a rule that uses the face falls back
+   to the tighter tracking its size wants wherever this is unset. */
+:root, .theme-mini {
+  --font-letter: 'Knott Lettering', 'National Park', ui-sans-serif, system-ui, sans-serif;
+  --letter-track: 0;
+}
+/* A scheme or theme with a typeface of its own keeps it for these too. */
+:root:is([data-skin='letterpress'], [data-skin='instrument'], [data-skin='fjord'], [data-skin='contrast'], [data-skin='arc'], [data-skin='cupertino'], [data-skin='field'], [data-skin='kraft'], [data-look='dots']),
+.theme-mini:is(.skin-letterpress, .skin-instrument, .skin-fjord, .skin-contrast, .skin-arc, .skin-cupertino, .skin-field, .skin-kraft, .look-dots) {
+  --font-letter: var(--font-display);
+  --letter-track: initial;
+}
+:root:is([data-skin='letterpress'], [data-skin='instrument'], [data-skin='fjord']), .skin-letterpress, .skin-instrument, .skin-fjord {
+  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
 }
 :root[data-skin='letterpress'], .skin-letterpress {
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
@@ -2728,8 +2745,6 @@
 }
 
 :root[data-skin='vision'], .skin-vision {
-  --font-display: 'Poppins', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --r-tight: 10px;
   --r-card: 18px;
   --r-hero: 24px;
