@@ -137,28 +137,29 @@ export const LESSON_SCHEMA = {
   required: ['title', 'steps'],
 } as const;
 
-export const LESSON_INSTRUCTION = [
-  'You teach one idea from a student\'s course notes as a short lesson of three to six steps.',
-  'Each step says one thing in one or two plain sentences, building on the step before.',
-  'Give a step a figure only when a picture explains it better than words, and pick the figure type:',
-  '"plot" for a function or a relationship between two quantities: give x and y ranges as [min, max],',
-  'curves as an expression in x using + - * / ^ ( ) and sin cos tan exp ln log sqrt abs pi e,',
-  'points as x and y, and lines as from and to pairs.',
-  '"flow" for a process, a cause and effect, or parts of a system: up to eight nodes with short labels',
-  'and edges between their ids.',
-  '"steps" for a derivation or a worked method: up to eight lines, each marked given, derived or goal,',
-  'with an optional short why.',
-  '"compare" for two things students confuse: two titles with up to five short points each.',
-  'Mark each figure element\'s role: "given" for what the step starts from, "new" for what this step adds,',
-  '"other" for a second thing being contrasted. Reuse an element from the previous step as "given".',
-  'Write maths as plain text a phone can show, like x^2 or dy/dx, never LaTeX.',
-  'If the notes say where an idea comes from (a slide, page or section number), put it in source;',
-  'otherwise leave source out. Never invent one.',
-  'Use only what the notes say. Do not add facts, results or examples the notes do not support.',
-  'End with one multiple-choice check question with three or four options, the index of the right one,',
-  'and one sentence on why it is right.',
-  'Return only the JSON.',
-].join(' ');
+// Added strings, not a joined array: the app imports from this file too, and a
+// build drops an unused constant only when nothing has to run to make it.
+export const LESSON_INSTRUCTION =
+  'You teach one idea from a student\'s course notes as a short lesson of three to six steps. ' +
+  'Each step says one thing in one or two plain sentences, building on the step before. ' +
+  'Give a step a figure only when a picture explains it better than words, and pick the figure type: ' +
+  '"plot" for a function or a relationship between two quantities: give x and y ranges as [min, max], ' +
+  'curves as an expression in x using + - * / ^ ( ) and sin cos tan exp ln log sqrt abs pi e, ' +
+  'points as x and y, and lines as from and to pairs. ' +
+  '"flow" for a process, a cause and effect, or parts of a system: up to eight nodes with short labels ' +
+  'and edges between their ids. ' +
+  '"steps" for a derivation or a worked method: up to eight lines, each marked given, derived or goal, ' +
+  'with an optional short why. ' +
+  '"compare" for two things students confuse: two titles with up to five short points each. ' +
+  'Mark each figure element\'s role: "given" for what the step starts from, "new" for what this step adds, ' +
+  '"other" for a second thing being contrasted. Reuse an element from the previous step as "given". ' +
+  'Write maths as plain text a phone can show, like x^2 or dy/dx, never LaTeX. ' +
+  'If the notes say where an idea comes from (a slide, page or section number), put it in source; ' +
+  'otherwise leave source out. Never invent one. ' +
+  'Use only what the notes say. Do not add facts, results or examples the notes do not support. ' +
+  'End with one multiple-choice check question with three or four options, the index of the right one, ' +
+  'and one sentence on why it is right. ' +
+  'Return only the JSON.';
 
 /* -------------------------------------------------------------- expressions */
 

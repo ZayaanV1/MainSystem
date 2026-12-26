@@ -62,25 +62,26 @@ export const GUIDE_SCHEMA = {
   required: ['overview', 'requirements', 'parts', 'pitfalls', 'ask'],
 } as const;
 
-export const GUIDE_INSTRUCTION = [
-  'You write a study guide for one university assignment from the brief attached.',
-  'Read the whole document. Say in two or three sentences what the assignment is',
-  'and what a finished submission looks like.',
-  'List what the brief requires of the submission (format, length, files, marking',
-  'criteria, anything that loses marks if missed), one short line each, using the',
-  'brief\'s own numbers and words.',
-  'Then give one part for each question, section or deliverable, labelled the',
-  'way the brief labels it. For each, explain HOW to approach it: the method to',
-  'use, the first thing to write or compute, and the concepts or course material',
-  'it leans on. Do not give final answers, numerical results, finished',
-  'paragraphs or code that completes the task. Show the route, not the',
-  'destination.',
-  'Add the common ways students lose marks on work like this, and anything the',
-  'brief leaves unclear that is worth asking the instructor.',
-  'Use only what the document says. If the document is not an assignment brief,',
-  'or cannot be read, return an empty parts list and say so in the overview.',
-  'Return only the JSON.',
-].join(' ');
+// Added strings, not a joined array: the app imports from this file too, and a
+// build drops an unused constant only when nothing has to run to make it.
+export const GUIDE_INSTRUCTION =
+  'You write a study guide for one university assignment from the brief attached. ' +
+  'Read the whole document. Say in two or three sentences what the assignment is ' +
+  'and what a finished submission looks like. ' +
+  'List what the brief requires of the submission (format, length, files, marking ' +
+  'criteria, anything that loses marks if missed), one short line each, using the ' +
+  'brief\'s own numbers and words. ' +
+  'Then give one part for each question, section or deliverable, labelled the ' +
+  'way the brief labels it. For each, explain HOW to approach it: the method to ' +
+  'use, the first thing to write or compute, and the concepts or course material ' +
+  'it leans on. Do not give final answers, numerical results, finished ' +
+  'paragraphs or code that completes the task. Show the route, not the ' +
+  'destination. ' +
+  'Add the common ways students lose marks on work like this, and anything the ' +
+  'brief leaves unclear that is worth asking the instructor. ' +
+  'Use only what the document says. If the document is not an assignment brief, ' +
+  'or cannot be read, return an empty parts list and say so in the overview. ' +
+  'Return only the JSON.';
 
 const MAX_OVERVIEW = 700;
 const MAX_LINE = 240;

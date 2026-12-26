@@ -71,6 +71,9 @@ export default defineConfig({
       '@supabase/storage-js': fileURLToPath(new URL('./src/lib/vendor/storage-stub.ts', import.meta.url)),
     },
   },
+  // Off is also Vite's default. Written down so a debugging session cannot leave
+  // maps switched on for the deployed site; tests/bundle.test.ts checks it.
+  build: { sourcemap: false },
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),
     __BUILD_TIME__: JSON.stringify(
