@@ -1679,6 +1679,60 @@ describe('a Telegram chat is linked only by a code (0067)', () => {
   });
 });
 
+describe('turning push on opens a channel to deliver to (0068)', () => {
+  const channels = async (user: string) =>
+    (
+      await db.query<{ priority: number; enabled: boolean; failed_at: string | null }>(
+        `select priority, enabled, failed_at from public.notification_channels where user_id = '${user}' and kind = 'webpush'`,
+      )
+    ).rows;
+  const device = (user: string, n: number) =>
+    `insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('${user}', 'https://push.test/${n}', 'k', 'a')
+     on conflict (user_id, endpoint) do update set auth = excluded.auth`;
+  const clear = () =>
+    db.exec(`delete from public.push_subscriptions; delete from public.notification_channels where kind = 'webpush'`);
+
+  it('gives a signed-in account one channel, however many devices it adds', async () => {
+    await asUser(USER_A, async () => {
+      await db.query(device(USER_A, 1));
+      await db.query(device(USER_A, 1));
+      await db.query(device(USER_A, 2));
+      expect(await channels(USER_A)).toEqual([{ priority: 10, enabled: true, failed_at: null }]);
+    });
+  });
+
+  it('cannot be used to open a channel for someone else', async () => {
+    await expect(asUser(USER_A, () => db.query(device(USER_B, 3)))).rejects.toThrow(/row-level security/);
+    expect(await channels(USER_B)).toHaveLength(0);
+  });
+
+  it('revives a channel retired when every device had expired', async () => {
+    try {
+      await db.exec(device(USER_A, 4));
+      await db.exec(`
+        delete from public.push_subscriptions where user_id = '${USER_A}';
+        update public.notification_channels set failed_at = now(), failure_reason = 'gone' where user_id = '${USER_A}' and kind = 'webpush';
+      `);
+      await db.exec(device(USER_A, 5));
+      expect(await channels(USER_A)).toEqual([{ priority: 10, enabled: true, failed_at: null }]);
+    } finally {
+      await clear();
+    }
+  });
+
+  it('fills in the channel for an account that turned push on before this', async () => {
+    try {
+      await db.exec(device(USER_A, 6));
+      await db.exec(`delete from public.notification_channels where kind = 'webpush'`);
+      await db.exec(readFileSync(join(migrationsDir, '0068_push_creates_its_channel.sql'), 'utf8'));
+      expect(await channels(USER_A)).toHaveLength(1);
+      expect(await channels(USER_B)).toHaveLength(0);
+    } finally {
+      await clear();
+    }
+  });
+});
+
 describe('a connected app\'s token is held to the consent page (0061)', () => {
   it('cannot delete the account, though the app itself can', async () => {
     await expect(asApp(USER_A, () => db.query(`select public.delete_own_account()`))).rejects.toThrow(/connected app/);
