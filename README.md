@@ -46,7 +46,7 @@ your deadlines.
 
 - **A widget board** that opens straight to what matters: next due, the class
   under way or up next, open assignments with a tick on every row, and the
-  next seven days. Twenty widgets in six sizes (clock, countdown, focus timer,
+  next seven days. Twenty-one widgets in six sizes (clock, countdown, focus timer,
   term progress, goals, marks so far, quick capture, photo, Spotify and more),
   arranged by holding and dragging.
 - **Capture in plain language.** "Lab report fri 5pm" becomes dated work; a
@@ -54,8 +54,6 @@ your deadlines.
   that is not clearly a date stays a thought in the inbox.
 - **A daily checklist** as a row of tick pills, with back-filling for days you
   missed.
-- **Low-battery mode** for the worst days: only what you marked
-  non-negotiable plus one small piece of work that is due soon.
 
 ### Schedule and calendar
 
@@ -89,8 +87,8 @@ your deadlines.
 - **Chat that answers only from your own data**: open work, upcoming events,
   today's checklist and course pages. It must cite what it used, and anything
   it was not given becomes an honest "I don't have that".
-- **Every change is a proposal.** Creating or moving work through chat is
-  shown for confirmation before it touches the database.
+- **Changes you ask for save straight away**, with a line saying what changed
+  and an undo. Deletes, and more than five changes at once, wait for your yes.
 - **"What now?"** picks one task for the time you have and says why.
 - **Task breakdown** turns an assignment into four or five concrete first
   steps and rejects vague ones like "research the topic".
@@ -107,11 +105,11 @@ your deadlines.
 
 ### Make it yours
 
-- **Sixteen themes**: Cloisonné, Letterpress, Instrument, Fjord, High contrast,
-  Dot matrix, Arc, Cupertino, Field kit, Kraft, Oxide, Static, Sangria, Brass,
-  Bronze and Velvet, each designed as a light and dark pair and held to WCAG 2.1 AA contrast.
-- **Modules you can switch off** (Abood, Briefing, Grades, Repeating work,
-  Calendar feeds, Low-battery mode). Off hides; it never deletes.
+- **Five themes** (Glass, Dot matrix, Risograph, Split-flap and Plain) over
+  **seventeen colour schemes**, each designed as a light and dark pair and held
+  to WCAG 2.1 AA contrast.
+- **Modules you can switch off** (Abood, Briefing, Grades, Repeating work and
+  Calendar feeds). Off hides; it never deletes.
 - **Appearance settings** for glass, blur, slip style and motion, with full
   support for Reduce Motion.
 - **Command palette** (Cmd/Ctrl + K), global search, keyboard shortcuts and
@@ -134,7 +132,7 @@ flowchart LR
     subgraph Supabase
         DB[("Postgres<br/>RLS on every table")]
         AUTH["Auth"]
-        FN["Edge functions<br/>assist · dispatch · feeds<br/>calendar · telegram<br/>imessage · checkin"]
+        FN["Edge functions<br/>assist · dispatch · feeds<br/>calendar · telegram<br/>imessage · checkin<br/>mcp · gmail · share"]
         CRON["Scheduled jobs<br/>(pg_cron)"]
     end
 
@@ -168,8 +166,9 @@ zone, never UTC and never a hardcoded city, and it survives daylight-saving
 changes. Server time functions take a zone with no default, so a call without
 one fails to compile.
 
-**The AI never writes on its own.** Syllabus dates, task breakdowns and chat
-actions are proposals. Text work goes to Groq first and falls back to Gemini;
+**The AI only does what you ask.** Syllabus dates and task breakdowns are shown
+for confirmation before they are saved. Changes asked for in chat save at once
+and can be undone; deletes wait for a yes. Text work goes to Groq first and falls back to Gemini;
 PDFs, photos and memory embeddings use Gemini. Usage is metered per account
 per day, and an account can bring its own API keys.
 
@@ -231,7 +230,7 @@ themselves; filling them in also creates your own account.
 
 ```text
 src/
-  routes/          Screens: Today, Week, Month, Plan, Chat, Settings, ...
+  routes/          Screens: Today, Schedule, Month, Plan, Chat, Settings, ...
   components/      Shared UI, the widget board and the calendar styles
   lib/             Outbox, optimistic layer, time, routing, motion, parsing
   styles/          Tokens (the only place a colour is written) and materials
@@ -240,9 +239,13 @@ supabase/
   functions/       Edge functions and the shared server modules
 bridge/imessage/   The Mac bridge that lets Abood answer iMessages
 tests/             Structural guards (reachability, palette, motion, markup)
+                   and edge function tests
 e2e/               Playwright specs and an in-memory sample account
-docs/              The original spec and the design system
+scripts/           Setup, notification and icon scripts
+design/            Sources for the icon and the link preview image
+public/            Icons, fonts, backdrops and the static pages
 ios/               Capacitor iOS project
+src-tauri/         Tauri desktop app
 ```
 
 ## Testing
@@ -263,16 +266,16 @@ ios/               Capacitor iOS project
 
 ## Design principles
 
-A few rules shape every decision. The full set lives in
-[CLAUDE.md](CLAUDE.md).
+A few rules shape every decision.
 
 1. **Today is the default view.** Opening the app answers "what do I do right
    now" in under two seconds, with no navigation.
 2. **Minimum required fields.** If a field can be optional, it is.
 3. **Never silently lose data, never silently write.** Failed syncs are
-   visible and recoverable; AI output is confirmed before it is saved.
-4. **No guilt.** Streaks are an opt-in module, off by default. Missed days
-   are shown neutrally and can be back-filled.
+   visible and recoverable; dates and steps the AI extracts are confirmed
+   before they are saved.
+4. **No guilt.** There are no streaks. Missed days are shown neutrally and can
+   be back-filled.
 5. **Colour carries meaning by role.** Urgency, courses and brand never blur
    into one another, there is no pure red, and colour is never the only
    signal.
@@ -284,7 +287,3 @@ A few rules shape every decision. The full set lives in
 ## Documentation
 
 - [SETUP.md](SETUP.md) — provisioning a Supabase project and deploying
-- [PRODUCT.md](PRODUCT.md) — who the product is for and how it is positioned
-- [docs/design-system.md](docs/design-system.md) — tokens, type and materials
-- [docs/spec.md](docs/spec.md) — the original brief, kept as history
-- [e2e/TEST-PLAN.md](e2e/TEST-PLAN.md) — what the end-to-end suite covers

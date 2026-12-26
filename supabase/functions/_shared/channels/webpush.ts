@@ -297,6 +297,42 @@ function isDead(status: number): boolean {
   return status === 404 || status === 410;
 }
 
+/**
+ * The push services browsers hand out endpoints on. Anything else is refused.
+ *
+ * The endpoint is whatever the client saved in push_subscriptions, and the
+ * server POSTs to it. Unchecked, any account could point it at any address
+ * (plain http, an internal host) and read the first part of the reply back
+ * from the delivery log (Dec 2026 review). Chrome and Android use Google's
+ * service, Safari Apple's, Firefox Mozilla's and Edge Microsoft's.
+ */
+const PUSH_SERVICES = [
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'push.apple.com',
+  'push.services.mozilla.com',
+  'notify.windows.com',
+];
+
+export function isPushService(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port !== '' || url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  return PUSH_SERVICES.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+/**
+ * How long one push may take. Dispatch sends to accounts one after another,
+ * so a push service that never answers would otherwise hold up the digest for
+ * every account after it.
+ */
+export const PUSH_TIMEOUT_MS = 10_000;
+
 export async function sendWebPush(
   msg: OutboundMessage,
   sub: PushSubscription,
@@ -304,6 +340,11 @@ export async function sendWebPush(
 ): Promise<SendResult> {
   if (!keys.publicKey || !keys.privateKey) {
     return { ok: false, error: 'VAPID keys are not set', dead: false };
+  }
+  // Retired like a 410: a browser never hands out such an endpoint, and the
+  // client re-subscribes on its next launch if this one was real.
+  if (!isPushService(sub.endpoint)) {
+    return { ok: false, error: 'webpush: endpoint is not a known push service', dead: true };
   }
 
   try {
@@ -338,6 +379,8 @@ export async function sendWebPush(
         Urgency: 'normal',
       },
       body: body as BodyInit,
+      redirect: 'error',
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     });
 
     if (res.ok) return { ok: true };
