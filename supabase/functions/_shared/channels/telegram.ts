@@ -67,6 +67,8 @@ export async function sendTelegram(
         disable_notification: false,
         link_preview_options: { is_disabled: true },
       }),
+      // Dispatch sends one account after another; one stuck send must not hold up the rest.
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (res.ok) return { ok: true };

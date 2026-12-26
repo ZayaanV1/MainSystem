@@ -98,6 +98,8 @@ async function tgSend(chatId: string, text: string) {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+    // Check-ins run one account after another; one stuck send must not hold up the rest.
+    signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
 }
 
