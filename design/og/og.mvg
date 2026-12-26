@@ -1,0 +1,24 @@
+# The KNOTT wordmark for the link preview, strokes copied from
+# src/components/KnotWordmark.tsx. Drawn by design/og/build.sh.
+push graphic-context
+  translate 600 300
+  scale 2.1 2.1
+  translate -164 -51
+  fill none
+  stroke '#1B1714'
+  stroke-width 7
+  stroke-linecap round
+  stroke-linejoin round
+  path 'M6 12 V90 M0 12 H8'
+  path 'M6 60 L46 13 Q48 10 53 11'
+  path 'M22 41 L47 85 Q50 91 56 90'
+  path 'M64 13 Q72 9 73 18 V90'
+  path 'M73 15 L116 87'
+  path 'M116 90 V12'
+  path 'M131 89 H183'
+  path 'M198 22 V12 H260 V22'
+  path 'M229 12 V90'
+  path 'M272 22 V12 H334 V22'
+  path 'M303 12 V90'
+  ellipse 157 44 27 32 0 360
+pop graphic-context

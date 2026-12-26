@@ -12,4 +12,5 @@ Allow: /icons/
 Allow: /backdrops/
 Allow: /theme-init.js
 Allow: /favicon.svg
+Allow: /og.png
 Disallow: /
