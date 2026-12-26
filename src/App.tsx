@@ -55,7 +55,11 @@ const Search = lazyRetry(() => import('./routes/Search'), (m) => m.Search);
 const WorkPage = lazyRetry(() => import('./routes/WorkPage'), (m) => m.WorkPage);
 const AssignmentEditor = lazyRetry(() => import('./routes/AssignmentEditor'), (m) => m.AssignmentEditor);
 const Settings = lazyRetry(() => import('./routes/Settings'), (m) => m.Settings);
-const Specimen = lazyRetry(() => import('./routes/Specimen'), (m) => m.Specimen);
+// Development only. The condition has to sit here, around the import: guarding
+// only the render still emits the chunk, and every install then precaches it.
+const Specimen = import.meta.env.DEV
+  ? lazyRetry(() => import('./routes/Specimen'), (m) => m.Specimen)
+  : () => null;
 
 // The first run happens once per account; nobody else should download it.
 const Onboarding = lazyRetry(() => import('./routes/Onboarding'), (m) => m.Onboarding);

@@ -238,7 +238,7 @@ supabase/
   migrations/      Schema, RLS policies and functions, in order
   functions/       Edge functions and the shared server modules
 bridge/imessage/   The Mac bridge that lets Abood answer iMessages
-tests/             Structural guards (reachability, palette, motion, markup)
+tests/             Structural guards (reachability, palette, motion, markup, the built bundle)
                    and edge function tests
 e2e/               Playwright specs and an in-memory sample account
 scripts/           Setup, notification and icon scripts
