@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bestReplacement, classify, schemaUnsupported, strictSchema } from '../../supabase/functions/_shared/llm/groq';
-import { withFallback } from '../../supabase/functions/_shared/llm/chain';
+import { gated, withFallback } from '../../supabase/functions/_shared/llm/chain';
 import type { LlmProvider, LlmResult } from '../../supabase/functions/_shared/llm/types';
 
 const err = (message: string, code = '') => JSON.stringify({ error: { message, code, type: 'invalid_request_error' } });
@@ -285,5 +285,56 @@ describe('courseForFact', () => {
     // "Drawing" is 7 letters but must be a whole phrase, not part of "drawings".
     expect(courseForFact('Keeps old drawings in a folder', courses)).toBeNull();
     expect(courseForFact('Drawing class meets in the studio', courses)).toBe('art');
+  });
+});
+
+describe('gated', () => {
+  const answer = { ok: true as const, value: { reply: 'hi' }, provider: 'gemini' };
+  const inner = (): LlmProvider & { calls: number } => {
+    const p = {
+      name: 'gemini',
+      configured: true,
+      calls: 0,
+      async complete<T>() {
+        p.calls += 1;
+        return answer as LlmResult<T>;
+      },
+    };
+    return p;
+  };
+  const request = { instruction: 'i', input: 'x', schema: {} };
+
+  it('asks the budget before every call and answers when there is a slot', async () => {
+    let asked = 0;
+    const g = inner();
+    const r = await gated(g, async () => (asked += 1, true)).complete(request);
+    expect(r.ok).toBe(true);
+    expect(asked).toBe(1);
+    expect(g.calls).toBe(1);
+  });
+
+  it('stands down as a spent quota, without calling, when there is none', async () => {
+    const g = inner();
+    const r = await gated(g, async () => false).complete(request);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.failure).toBe('quota');
+    expect(g.calls).toBe(0);
+  });
+
+  it('closes the junk own-key route: a dead own Groq key falls back only through the budget', async () => {
+    const own = {
+      name: 'groq',
+      configured: true,
+      async complete<T>() {
+        return { ok: false, failure: 'unconfigured', message: 'Invalid API Key', provider: 'groq' } as LlmResult<T>;
+      },
+    };
+    const shared = inner();
+    let slots = 0;
+    const r = await withFallback(own, gated(shared, async () => (slots += 1, slots <= 1))).complete(request);
+    expect(r.ok).toBe(true);
+    const again = await withFallback(own, gated(shared, async () => (slots += 1, slots <= 1))).complete(request);
+    expect(again.ok).toBe(false);
+    expect(shared.calls).toBe(1);
   });
 });

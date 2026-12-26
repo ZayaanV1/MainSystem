@@ -39,3 +39,33 @@ export function withFallback(primary: LlmProvider, secondary: LlmProvider): LlmP
     },
   };
 }
+
+/**
+ * A provider that answers only once `allow` says the call may be paid for.
+ *
+ * For the shared key standing behind an account's own one. An account with
+ * its own Groq key skips the daily budget, which is right while Groq answers.
+ * But a Groq key that does not work (any text pasted in the field, Groq
+ * answering 401) fell through to Gemini on the SHARED key, with no budget
+ * taken: unlimited chat on the shared pool for anyone who typed junk into the
+ * Groq field (Dec 2026 review). Wrapped in this, the fallback takes a slot
+ * from the daily budget first, and stands down as a spent quota when there is
+ * none.
+ */
+export function gated(inner: LlmProvider, allow: () => Promise<boolean>): LlmProvider {
+  return {
+    name: inner.name,
+    configured: inner.configured,
+    async complete<T>(request: LlmRequest): Promise<LlmResult<T>> {
+      if (!(await allow())) {
+        return {
+          ok: false,
+          failure: 'quota',
+          message: 'Your own Groq key did not answer, and the shared allowance is used up for today.',
+          provider: inner.name,
+        };
+      }
+      return inner.complete<T>(request);
+    },
+  };
+}

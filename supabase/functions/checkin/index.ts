@@ -26,7 +26,7 @@ import { datedFact, gatherContext, recall } from '../_shared/abood.ts';
 import { textsOf } from '../_shared/door.ts';
 import { geminiProvider } from '../_shared/llm/gemini.ts';
 import { groqProvider } from '../_shared/llm/groq.ts';
-import { withFallback } from '../_shared/llm/chain.ts';
+import { gated, withFallback } from '../_shared/llm/chain.ts';
 import { meterFor, release, reserve } from '../_shared/budget.ts';
 import { scripted } from '../_shared/chat.ts';
 import { checkinSignal, type Due, type Slot } from '../_shared/signals.ts';
@@ -228,9 +228,9 @@ async function checkIn(admin: Admin, userId: string, settings: Record<string, un
   const channel = await channelFor(admin, userId);
   if (!channel) return 'no text channel';
 
-  const { provider, geminiKey, ownGemini, onOwnKey } = providerFor(settings);
-
   const today = localDayKey(new Date(), tz);
+  const { provider, geminiKey, ownGemini, onOwnKey } = providerFor(settings, admin, userId, today);
+
   const slot = await reserve(admin, userId, 'chat', today, onOwnKey);
   if (!slot.allowed) return 'over budget';
 
@@ -314,8 +314,12 @@ async function checkIn(admin: Admin, userId: string, settings: Record<string, un
   return `sent via ${channel.via}`;
 }
 
-/** The model to use: the account's own key when it has one, else the shared one. */
-function providerFor(settings: Record<string, unknown>) {
+/**
+ * The model to use: the account's own key when it has one, else the shared one.
+ * A shared Gemini answer behind the account's own Groq key takes a slot from
+ * the day's budget first (chain.ts, gated).
+ */
+function providerFor(settings: Record<string, unknown>, admin: Admin, userId: string, today: string) {
   const rawGemini = (settings.gemini_api_key as string | null)?.trim() || null;
   const ownGemini = rawGemini && !rawGemini.startsWith('gsk_') ? rawGemini : null;
   const rawGroq = (settings.groq_api_key as string | null)?.trim() || null;
@@ -323,7 +327,8 @@ function providerFor(settings: Record<string, unknown>) {
   const geminiKey = ownGemini ?? env('GEMINI_API_KEY');
   const gemini = geminiProvider(geminiKey);
   const groqKey = ownGroq ?? env('GROQ_API_KEY');
-  const provider = groqKey ? withFallback(groqProvider(groqKey, env('GROQ_MODEL') || undefined), gemini) : gemini;
+  const fallback = ownGroq && !ownGemini ? gated(gemini, meterFor(admin, userId, 'chat', today, false)) : gemini;
+  const provider = groqKey ? withFallback(groqProvider(groqKey, env('GROQ_MODEL') || undefined), fallback) : gemini;
   return { provider, geminiKey, ownGemini, onOwnKey: Boolean(ownGroq || (!groqKey && ownGemini)) };
 }
 
@@ -401,7 +406,7 @@ async function morning(admin: Admin, userId: string, settings: Record<string, un
   );
   let texts = morningFallback(digest.body);
 
-  const { provider, onOwnKey } = providerFor(settings);
+  const { provider, onOwnKey } = providerFor(settings, admin, userId, today);
   const slot = await reserve(admin, userId, 'chat', today, onOwnKey);
   if (slot.allowed) {
     const context = await gatherContext(admin, userId, today, tz, { scopes: new Set(), shortIds: true });
