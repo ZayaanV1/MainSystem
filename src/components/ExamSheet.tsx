@@ -2,11 +2,11 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import '../styles/exam.css';
 import { Sheet } from './Sheet';
 import { durationLabel } from '../lib/blocks';
-import { prepSessions } from '../lib/examPrep';
+import { examMinutes, isPrepFor, pinMockExam, prepDue, prepSessions, sessionDay, weightScale, type MockPin } from '../lib/examPrep';
 import { flush } from '../lib/outbox';
-import { addAssignment, assignmentDueAt, courseVar, setEventTopics, type Assignment, type Course, type PlannerEvent } from '../lib/planner';
+import { addAssignment, courseVar, setEventTopics, type Assignment, type Course, type PlannerEvent } from '../lib/planner';
 import { supabase } from '../lib/supabase';
-import { daysBetween, formatDay, formatTime, formatTimeRange, localDayKey, todayKey, type DayKey } from '../lib/time';
+import { activeTimezone, daysBetween, formatDay, formatTime, formatTimeRange, localDayKey, todayKey, type DayKey } from '../lib/time';
 
 
 /**
@@ -21,6 +21,12 @@ import { daysBetween, formatDay, formatTime, formatTimeRange, localDayKey, today
  * that says how many sessions it adds. Prep sessions are ordinary work in
  * the course whose titles start with the exam's, the shape the prep sheet always
  * wrote, so plans made before this screen are found too.
+ *
+ * Since 26 Dec 2026 the plan follows the exam (lib/examPrep.ts): longer
+ * sessions for an exam worth more, a practice exam as long as the real one and
+ * pinned at its time of day when that is free, and every session due when the
+ * exam starts, held back until its own day, so a missed one is booked again
+ * before the exam.
  */
 
 type Exam = Pick<PlannerEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'ends_at' | 'all_day' | 'location' | 'course_id'>;
@@ -29,16 +35,16 @@ interface Details {
   topics: string[];
   weight: number | null;
   grade: number | null;
-  sessions: Assignment[];
+  sessions: Session[];
 }
 
-/** Prep sessions are the course's work titled "<exam>: …". */
-const isPrepFor = (examTitle: string, a: Pick<Assignment, 'title'>) => a.title.startsWith(`${examTitle}: `);
+/** A prep session as the overlay lists it: the day it belongs to, not when it is due. */
+type Session = Assignment & { start_after?: string | null; day: DayKey | null };
 
 async function loadDetails(exam: Exam): Promise<Details | null> {
   const work = supabase
     .from('assignments')
-    .select('id, course_id, title, due_at, due_has_time, effort_minutes, actual_minutes, status, notes, start_by_override, remind_at, weight_percent, grade_percent, link');
+    .select('id, course_id, title, due_at, due_has_time, effort_minutes, actual_minutes, status, notes, start_by_override, remind_at, weight_percent, grade_percent, link, start_after');
   const [ev, as] = await Promise.all([
     supabase.from('events').select('topics, weight_percent, grade_percent').eq('id', exam.id).maybeSingle(),
     exam.course_id ? work.eq('course_id', exam.course_id) : work.is('course_id', null),
@@ -49,7 +55,10 @@ async function loadDetails(exam: Exam): Promise<Details | null> {
     topics: row?.topics ?? [],
     weight: row?.weight_percent == null ? null : Number(row.weight_percent),
     grade: row?.grade_percent == null ? null : Number(row.grade_percent),
-    sessions: ((as.data ?? []) as Assignment[]).filter((a) => isPrepFor(exam.title, a)).sort((a, b) => (a.due_at ?? '').localeCompare(b.due_at ?? '')),
+    sessions: ((as.data ?? []) as (Assignment & { start_after?: string | null })[])
+      .filter((a) => isPrepFor(exam.title, a))
+      .map((a) => ({ ...a, day: sessionDay(a, activeTimezone()) }))
+      .sort((a, b) => (a.day ?? '').localeCompare(b.day ?? '') || a.title.localeCompare(b.title)),
   };
 }
 
@@ -95,7 +104,9 @@ export function ExamSheet({
   const [full, setFull] = useState(startFull);
   const [details, setDetails] = useState<Details | null | 'failed'>(null);
   const [draft, setDraft] = useState('');
-  const [plan, setPlan] = useState<{ day: DayKey; title: string; effort_minutes: number; keep: boolean }[] | null>(null);
+  const [plan, setPlan] = useState<{ day: DayKey; title: string; effort_minutes: number; mock?: boolean; keep: boolean }[] | null>(null);
+  /** What adding the plan did with the practice exam, said once under the plan. */
+  const [pinned, setPinned] = useState<MockPin | null>(null);
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -110,7 +121,7 @@ export function ExamSheet({
   const d = details && details !== 'failed' ? details : null;
   const topics = d?.topics ?? [];
   // The suggested plan follows the topics until it is edited by hand.
-  const suggested = prepSessions(examDay, today, topics).map((s) => ({
+  const suggested = prepSessions(examDay, today, topics, { weightPercent: d?.weight ?? null, examMinutes: examMinutes(exam) }).map((s) => ({
     ...s,
     title: `${exam.title}: ${s.title.charAt(0).toLowerCase()}${s.title.slice(1)}`,
     keep: true,
@@ -132,20 +143,27 @@ export function ExamSheet({
 
   async function addPlan() {
     setBusy(true);
+    // Due when the exam starts: a session missed on its day is booked again
+    // before the exam, rather than becoming late work with nothing to plan against.
+    const due = prepDue(exam, activeTimezone());
+    let mock: { id: string; row: (typeof kept)[number] } | null = null;
     for (const r of kept) {
+      const id = crypto.randomUUID();
+      if (r.mock) mock = { id, row: r };
       await addAssignment(userId, {
+        id,
         title: r.title.trim(),
         course_id: exam.course_id,
-        due_at: assignmentDueAt(r.day, null),
-        due_has_time: false,
+        ...due,
         effort_minutes: r.effort_minutes,
-        // Or autoplan packs every session into the first free days.
+        // Not before its own day, or autoplan packs every session into the first free days.
         start_after: r.day,
       });
     }
     // Sent before re-reading, or the list reads a plan half-written. Offline,
     // the flush ends without sending and the sync banner says so.
     await flush();
+    setPinned(mock ? await pinMockExam(userId, exam, mock.row, mock.id) : null);
     setBusy(false);
     setPlan(null);
     setReload((n) => n + 1);
@@ -276,9 +294,10 @@ export function ExamSheet({
             <section className="flex flex-col gap-2">
               <h3 className="xs-label">Study plan</h3>
               {sessions.length > 0 ? (
+                <>
                 <ol className="xs-axis">
                   {sessions.map((s) => {
-                    const day = s.due_at ? localDayKey(new Date(s.due_at)) : null;
+                    const day = s.day;
                     const isDone = s.status === 'done';
                     return (
                       <li key={s.id} className="xs-stop" data-done={isDone || undefined}>
@@ -297,13 +316,24 @@ export function ExamSheet({
                   })}
                   {examStop}
                 </ol>
+                {pinned && pinned !== 'none' && (
+                  <p role="status" className="type-note text-text-mid">
+                    {pinned === 'pinned'
+                      ? `The practice exam is booked at ${formatTime(start)}, the time the real one starts.`
+                      : pinned === 'busy'
+                        ? `${formatTime(start)} is taken on the practice day, so the practice exam goes wherever it fits.`
+                        : 'The practice exam goes wherever it fits, because its time could not be checked just now.'}
+                  </p>
+                )}
+                </>
               ) : rows.length === 0 ? (
                 <p className="type-body text-text-mid">There is no day left before it to plan for.</p>
               ) : (
                 <>
                   <p className="type-note text-text-mid">
-                    Spaced out rather than all at the end{topics.length ? ', with your topics shared between the sessions' : ''}. Tap a dot to drop a session, or
-                    rewrite one. Nothing is added until you say.
+                    Spaced out rather than all at the end{topics.length ? ', with your topics shared between the sessions' : ''}
+                    {weightScale(d.weight) > 1 ? `, and longer because it is worth ${d.weight}%` : weightScale(d.weight) < 1 ? `, and shorter because it is worth ${d.weight}%` : ''}. A missed session is
+                    booked again before the exam. Tap a dot to drop a session, or rewrite one. Nothing is added until you say.
                   </p>
                   <ol className="xs-axis">
                     {rows.map((r, i) => (
@@ -319,6 +349,7 @@ export function ExamSheet({
                         <span>
                           <span className="block type-caption text-text-low">
                             {formatDay(r.day)} · {durationLabel(r.effort_minutes)}
+                            {r.mock && !exam.all_day ? ` · at ${formatTime(start)} if free` : ''}
                           </span>
                           <input
                             className="xs-what type-body"
