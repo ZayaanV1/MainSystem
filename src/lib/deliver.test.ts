@@ -60,6 +60,7 @@ function makeDb(seed: Record<string, Row[]>) {
         orderBy = c;
         return builder;
       },
+      limit: () => builder,
       // Thenable, exactly like PostgrestFilterBuilder — which is precisely the
       // detail that broke the Deno typecheck earlier.
       then: (resolve: (v: unknown) => void) => resolve(read()),
@@ -187,6 +188,16 @@ describe('no channel configured', () => {
     expect(db.logs()).toHaveLength(1);
     expect(db.logs()[0]).toMatchObject({ status: 'skipped', local_day: '2026-08-15' });
     expect(String(db.logs()[0].error)).toMatch(/no notification channel/i);
+  });
+
+  it('records it once a day, however often the scheduler comes back', async () => {
+    const db = makeDb({ notification_channels: [], delivery_log: [] });
+    for (let i = 0; i < 4; i++) await deliver(deps(db), 'u1', 'digest', '2026-08-15', MSG);
+    expect(db.logs()).toHaveLength(1);
+    // A new day, or another kind of message, is its own record.
+    await deliver(deps(db), 'u1', 'digest', '2026-08-16', MSG);
+    await deliver(deps(db), 'u1', 'weekly', '2026-08-16', MSG);
+    expect(db.logs()).toHaveLength(3);
   });
 });
 

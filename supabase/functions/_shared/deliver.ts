@@ -63,6 +63,8 @@ interface ChannelRow {
  */
 const UNIQUE_VIOLATION = '23505';
 
+const NO_CHANNEL = 'no notification channel configured';
+
 export async function deliver(
   deps: DeliverDeps,
   userId: string,
@@ -85,8 +87,21 @@ export async function deliver(
   const rows: ChannelRow[] = channels ?? [];
 
   if (rows.length === 0) {
-    await log(db, userId, kind, null, localDay, 'skipped', msg, 'no notification channel configured', dedupeKey);
-    return { delivered: false, errors: ['no notification channel configured'] };
+    // Once per account, kind and day. The scheduler comes back every 15
+    // minutes through the catch-up window, and an account with no channel
+    // used to write a skip on every visit: about 78 rows a day each for most
+    // accounts (13 Dec 2026 audit, build list item 7). One row says the same.
+    const { data: noted } = await db
+      .from('delivery_log')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('kind', kind)
+      .eq('local_day', localDay)
+      .eq('status', 'skipped')
+      .eq('error', NO_CHANNEL)
+      .limit(1);
+    if (!noted?.length) await log(db, userId, kind, null, localDay, 'skipped', msg, NO_CHANNEL, dedupeKey);
+    return { delivered: false, errors: [NO_CHANNEL] };
   }
 
   const errors: string[] = [];
