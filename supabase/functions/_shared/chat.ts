@@ -28,6 +28,8 @@
  * shown, so it cannot change something it made up.
  */
 
+import { reciter } from './recite.ts';
+
 export type ChatActionKind =
   | 'add_assignment'
   | 'complete_checklist_item';
@@ -305,6 +307,9 @@ export const CHAT_INSTRUCTION = [
   'Return only the JSON.',
 ].join(' ');
 
+/** Copied out of the instruction above rather than said to anyone. */
+const recites = reciter(CHAT_INSTRUCTION);
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_REPLY = 2_000;
@@ -453,6 +458,10 @@ export function validateChat(
     reply = reply.replace(/\[?\b([wecbkig]\d{1,3})\b\]?/g, (whole, l: string) => titles.get(l) ?? whole);
   }
 
+  // Checked on what the person would read, and on what would be stored below:
+  // a note or a memory is as readable as a reply.
+  if (recites(reply)) reply = 'lol that would be a boring read. what else is going on?';
+
   const referenced: string[] = [];
   if (Array.isArray(root?.referenced)) {
     for (const id of root.referenced) {
@@ -463,7 +472,10 @@ export function validateChat(
   }
 
   const action = validateAction(root?.action, knownIds, warnings);
-  const actions = validateCalls(root?.actions, knownIds, aliases, tools, warnings);
+  const actions = validateCalls(root?.actions, knownIds, aliases, tools, warnings).filter(
+    // Line breaks come out of JSON as letters, which would split a copied run.
+    (call) => !recites(JSON.stringify(call.args).replace(/\\[nrt]/g, ' ')),
+  );
 
   // Labels back to real ids, AFTER validation against what was shown — so an
   // id the model was never given is refused exactly as before, whatever its
@@ -472,7 +484,7 @@ export function validateChat(
   if (action && typeof action.item_id === 'string') action.item_id = real(action.item_id);
 
   const remember = Array.isArray(root?.remember)
-    ? root.remember.filter((f): f is string => typeof f === 'string').slice(0, 5)
+    ? root.remember.filter((f): f is string => typeof f === 'string' && !recites(f)).slice(0, 5)
     : [];
 
   return {
